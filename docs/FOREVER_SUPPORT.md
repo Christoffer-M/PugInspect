@@ -143,9 +143,10 @@ export const ns = (kind: "profile" | "static" | "dynamic", region: string, realm
 - `characterProfile.service.ts`: for Forever, Raider.IO and (until proven
   otherwise) WarcraftLogs resolve to `null`, and `ProgressionService` returns
   raid progression only. A flag on the existing `Promise.allSettled` block.
-- New GraphQL fields the readiness panel needs: `talents`, `professions`, and
-  a derived `readiness { gaps, checks }`. Derive the checks server-side so the
-  roster rows and the character page cannot disagree.
+- New GraphQL fields the readiness panel needs: `talents` (per-tree point
+  totals only — see below), `professions`, and a derived
+  `readiness { gaps, checks }`. Derive the checks server-side so the roster
+  rows and the character page cannot disagree.
 - Gear: `ENCHANTABLE_SLOTS` becomes per-game and the cap table
   (hit/defence per class) is new seasonal data — both `SEASON-CONFIG:` tagged.
 
@@ -159,6 +160,16 @@ export const ns = (kind: "profile" | "static" | "dynamic", region: string, realm
   confirms a partition.
 - **Roster Check.** See above — the reuse is in the half that was already
   cheap. Two screens is the whole of phase 1.
+- **Drawing the talent tree.** Blizzard hosts a Forever armory page per
+  character at
+  `worldofwarcraft.blizzard.com/<locale>/forever/<region>/armory/character/<firstname>-<surname>`
+  — buildable from region and name alone, with the real icons and tooltips,
+  and it does not go stale when talents are rebalanced. Build shows the
+  summary (`31 / 20 / 0`, the spec name) and links out for the detail.
+  Embedding was the first idea and is not available: wowhead.com sends
+  `X-Frame-Options: DENY` and the Blizzard armory sends `SAMEORIGIN`, so
+  neither can be iframed. Verify the armory URL shape in step 0; it is
+  community-reported like everything else here.
 - **A `game` column.** The reserved realm slug carries it in storage.
 - **Hardcore / fresh-realm variants**, if those turn out to be separate
   namespaces. Same trick, another reserved slug.
