@@ -9,9 +9,9 @@
  *
  * Run with `pnpm season:update` (needs apps/backend/.env for WCL + Blizzard
  * credentials), then review the diff. Hand-maintained inputs live in
- * scripts/season-config.mts. See docs/SEASONAL_UPDATES.md.
+ * scripts/season-config.mts.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -64,10 +64,12 @@ async function fetchWclZones() {
   const { access_token } = await tokenRes.json();
   const data = await getJson(
     "https://www.warcraftlogs.com/api/v2/client?query=" +
-      encodeURIComponent("{ worldData { zones { id name expansion { name } } } }"),
+      encodeURIComponent(
+        "{ worldData { zones { id name expansion { name } encounters { id name } } } }"
+      ),
     { Authorization: `Bearer ${access_token}` }
   );
-  return data.data.worldData.zones as { id: number; name: string; expansion: { name: string } }[];
+  return data.data.worldData.zones as WclZone[];
 }
 
 /** oauth.battle.net is global — per-region hosts drop the POST body on a 302. */
@@ -322,6 +324,100 @@ async function fetchHeroTalents(): Promise<{
   return { byId, bySpec };
 }
 
+export type WclZone = {
+  id: number;
+  name: string;
+  expansion: { name: string };
+  encounters: { id: number; name: string }[];
+};
+
+/**
+ * Whether a WCL zone is a raid at all. Every expansion also has a "Mythic+
+ * Season N" zone, under the same expansion name, whose encounters are its
+ * dungeons — matchWclZone finds those by that exact naming. Without this a raid
+ * boss whose name prefixes a dungeon's ("Ara-Kara" against "Ara-Kara, City of
+ * Echoes") could win the zone for its raid, and a raid WCL has not logged yet
+ * would be published pointing at the M+ season.
+ */
+function isRaidZone(zone: WclZone): boolean {
+  return !/^mythic\s*\+/i.test(zone.name.trim());
+}
+
+/**
+ * The WCL zone holding a raid's bosses, and their encounter ids.
+ *
+ * Matched on encounters, not on the zone's name: WarcraftLogs files a short
+ * event raid as extra encounters of the current tier's zone rather than giving
+ * it one of its own (Midnight's Kith'ix and Nymrissa Wavecaller both sit in
+ * The Venomous Abyss, zone 53), so several raids legitimately share a zone and
+ * a name match finds nothing for the ones that don't own it. The encounter ids
+ * are what lets each raid show only its own rows.
+ *
+ * A Raider.IO-only construct matches nothing, which is correct: the "Awakened"
+ * re-runs rename every boss, and WCL logs them in the original zone.
+ */
+export function matchWclEncounters(
+  encounterNames: string[],
+  expansionName: string,
+  zones: WclZone[]
+): { zoneId: number; encounterIds: number[] } | undefined {
+  const wanted = encounterNames.map(norm).filter((n) => n.length > 0);
+  if (wanted.length === 0) return undefined;
+
+  let best: { zoneId: number; encounterIds: number[] } | undefined;
+  for (const zone of zones) {
+    if (zone.expansion.name !== expansionName || !isRaidZone(zone)) continue;
+    const ids = matchWithinZone(wanted, zone);
+    if (ids.length > (best?.encounterIds.length ?? 0))
+      best = { zoneId: zone.id, encounterIds: ids };
+  }
+  return best;
+}
+
+/**
+ * The encounter ids in one zone for a raid's boss names. Exact first, then one
+ * pass of title matching: WCL carries a boss's full title where Raider.IO uses
+ * the short name ("Dimensius" ↔ "Dimensius, the All-Devouring"). The title has
+ * to follow the whole short name at a separator, and has to be unambiguous —
+ * one candidate for that name and that encounter claimed by nothing else — so
+ * "Sszorak" can never swallow a second boss whose name merely starts the same.
+ */
+function matchWithinZone(wanted: string[], zone: WclZone): number[] {
+  const encounters = (zone.encounters ?? []).map((e) => ({ ...e, key: norm(e.name) }));
+  const claimed = new Set<number>();
+  const ids: number[] = [];
+  const unmatched: string[] = [];
+
+  for (const name of wanted) {
+    const exact = encounters.find((e) => e.key === name && !claimed.has(e.id));
+    if (exact) {
+      claimed.add(exact.id);
+      ids.push(exact.id);
+    } else unmatched.push(name);
+  }
+
+  for (const name of unmatched) {
+    const candidates = encounters.filter(
+      (e) =>
+        !claimed.has(e.id) &&
+        (e.key.startsWith(`${name} `) || name.startsWith(`${e.key} `))
+    );
+    if (candidates.length !== 1) {
+      if (candidates.length > 1)
+        warnings.push(
+          `Boss "${name}" matches ${candidates.length} encounters in WCL zone ${zone.id} (${candidates
+            .map((c) => c.name)
+            .join(", ")}) — left out of that raid's logs`
+        );
+      continue;
+    }
+    claimed.add(candidates[0]!.id);
+    ids.push(candidates[0]!.id);
+  }
+
+  return ids;
+}
+
 /** Match a Raider.IO name against WCL zones of the same expansion. */
 function matchWclZone(
   rioName: string,
@@ -432,7 +528,10 @@ async function main() {
   // journal instances, which is what profile progression is reported against.
   type RaidEntry = {
     slug: string;
-    zoneId: number;
+    /** Absent until WarcraftLogs has logged any of the raid's bosses. */
+    zoneId?: number;
+    /** Only to pick the zone's owner below; not emitted. */
+    encounterIds?: number[];
     displayName: string;
     expansion: number;
     /** Absent when Blizzard can't report progression for the raid (logs only). */
@@ -443,29 +542,64 @@ async function main() {
     const expansionRaids = (raidData[i].raids as any[]).filter(started);
     expansionRaids.sort((a, b) => Date.parse(b.starts.us) - Date.parse(a.starts.us));
     for (const r of expansionRaids) {
-      const zoneId = matchWclZone(r.name, expansion.name, wclZones);
-      // No WCL zone → no logs to show; leave it out of the dropdown entirely.
-      if (!zoneId) {
-        warnings.push(`Skipping raid "${r.name}" (${r.slug}) — no WCL zone yet`);
+      const encounterNames = (r.encounters as { name: string }[]).map((e) => e.name);
+      const wcl = matchWclEncounters(encounterNames, expansion.name, wclZones);
+      const tracked = resolveJournalInstances(r, journalRaids.get(expansion.name) ?? []);
+      // Neither logs nor progression → nothing to show; leave it out entirely.
+      // A new patch's raid usually has Blizzard progression before WCL has
+      // logged a single kill, so a missing zone alone must not hide the raid.
+      if (!wcl && !tracked) {
+        warnings.push(
+          `Skipping raid "${r.name}" (${r.slug}) — no WCL encounters and no Blizzard journal instance`
+        );
         continue;
+      }
+      if (!wcl) warnings.push(`Raid ${r.slug} has no WCL encounters yet — progression only, no logs`);
+      else if (wcl.encounterIds.length < encounterNames.length) {
+        const zone = wclZones.find((z) => z.id === wcl.zoneId);
+        const matched = new Set(
+          (zone?.encounters ?? []).filter((e) => wcl.encounterIds.includes(e.id)).map((e) => norm(e.name))
+        );
+        warnings.push(
+          `Raid ${r.slug} matched ${wcl.encounterIds.length} of ${encounterNames.length} encounters in WCL zone ${wcl.zoneId} — no WCL encounter named: ${encounterNames
+            .filter((n) => !matched.has(norm(n)))
+            .join(", ")}`
+        );
       }
       raidEntries.push({
         slug: r.slug,
-        zoneId,
+        zoneId: wcl?.zoneId,
+        encounterIds: wcl?.encounterIds,
         displayName: RAID_DISPLAY_OVERRIDES[r.slug] ?? r.name,
         expansion: expansion.rioId,
-        tracked: resolveJournalInstances(r, journalRaids.get(expansion.name) ?? []),
+        tracked,
       });
     }
   }
 
-  // One entry per WCL zone. Two raids share a zone when Raider.IO splits out a
-  // re-run (Awakened Amirdrassil = Amirdrassil's zone): the logs are the same,
-  // so keep the one Blizzard tracks and drop the duplicate.
+  // One entry per WCL zone, the way WarcraftLogs itself presents them. A short
+  // event raid is filed as extra encounters of the current tier's zone rather
+  // than getting one of its own, so it is not a separate raid to a reader of
+  // logs — its boss sits in the tier's table, and splitting it out would mean
+  // switching raid to read a single row. The raid matching most of the zone's
+  // encounters is the one kept; the rest are folded into it.
+  //
+  // The cost is that Blizzard DOES track those raids separately, so their kill
+  // counts have nowhere to show. Accepted: a one-boss event raid's progression
+  // is worth less than a dropdown that matches what people see on WCL.
+  const zoneOwners = new Map<number, RaidEntry>();
+  for (const r of raidEntries) {
+    if (r.zoneId === undefined) continue;
+    const owner = zoneOwners.get(r.zoneId);
+    if (!owner || (r.encounterIds?.length ?? 0) > (owner.encounterIds?.length ?? 0))
+      zoneOwners.set(r.zoneId, r);
+  }
   const keptRaids = raidEntries.filter((r) => {
-    const sameZone = raidEntries.filter((o) => o.zoneId === r.zoneId);
-    const keep = sameZone.length === 1 || (r.tracked ? true : !sameZone.some((o) => o.tracked));
-    if (!keep) console.log(`Dropping raid ${r.slug}: shares WCL zone ${r.zoneId} with a raid Blizzard tracks`);
+    const keep = r.zoneId === undefined || zoneOwners.get(r.zoneId) === r;
+    if (!keep)
+      console.log(
+        `Folding raid ${r.slug} into ${zoneOwners.get(r.zoneId!)!.slug}: WCL files its bosses in zone ${r.zoneId}`
+      );
     else if (!r.tracked)
       warnings.push(`Raid ${r.slug} maps to no Blizzard journal instance — listed for logs, no progression`);
     return keep;
@@ -690,7 +824,12 @@ export const REALM_NAMES: Record<string, Record<string, string>> = ${stringify(r
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Only when run directly — the test imports matchWclEncounters from here.
+// realpath both sides: a symlinked checkout would otherwise make this false and
+// exit 0 having written nothing, which reads as a successful no-op run.
+const invokedAs = process.argv[1] ? realpathSync(resolve(process.argv[1])) : undefined;
+if (invokedAs && invokedAs === realpathSync(fileURLToPath(import.meta.url)))
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
