@@ -41,6 +41,9 @@ export function RaidLogsTable({ logs, isFetching, class: className, zoneId }: Ra
   const { data: partitions } = useZonePartitions(zoneId);
 
   const metric = logs?.metric;
+  // Every encounter WCL files under the zone, which is how warcraftlogs.com
+  // shows it: a short event raid's boss lives in the current tier's zone and
+  // belongs in its table, not behind another dropdown entry.
   const rankings = logs?.raidRankings ?? [];
   const difficulty = logs?.difficulty;
 

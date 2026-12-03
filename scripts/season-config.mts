@@ -2,7 +2,6 @@
  * SEASON-CONFIG: ALL hand-maintained seasonal inputs live in this file;
  * everything else is fetched from live APIs by update-season-config.mts.
  * After editing, run `pnpm season:update` and review the diff.
- * See docs/SEASONAL_UPDATES.md.
  */
 
 // Bump at an expansion boundary (first entry = current, drives M+ seasons

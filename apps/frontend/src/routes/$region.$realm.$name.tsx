@@ -149,8 +149,35 @@ function CharacterPage() {
     byBracket: searchBracket,
     zoneId: raidZoneId,
     partition: effectiveRaidPartition,
-    enabled: !isMythicPlusView,
+    // No zone → WarcraftLogs answers with its own default zone, which would
+    // render the current tier's parses under the selected raid's name.
+    enabled: !isMythicPlusView && raidZoneId !== undefined,
   });
+
+  // placeholderData keeps the last raid's parses while a query is disabled, so
+  // drop them outright rather than show them under a raid they aren't from.
+  const raidLogs = raidZoneId === undefined ? undefined : raidLogsData;
+
+  // The header's BEST PARSE is a headline stat for the current tier, like the
+  // RAID PROG beside it — it must not follow the raid dropdown. Same args as
+  // the table's query but the tier's zone, so the two share one cache entry
+  // (and one request) whenever the selected raid lives in that zone, which
+  // every current-tier raid does. A partition id belongs to its own zone, so
+  // it only carries over when the zones are the same one.
+  const tierZoneId = RAIDS[DEFAULT_RAID]?.zoneId;
+  const { data: tierLogsData, isFetching: isFetchingTierLogs } = useCharacterRaidLogs({
+    name,
+    realm,
+    region,
+    role: searchRoleType,
+    metric: searchMetric,
+    difficulty: searchDifficulty,
+    byBracket: searchBracket,
+    zoneId: tierZoneId,
+    partition: tierZoneId === raidZoneId ? effectiveRaidPartition : undefined,
+    enabled: !isMythicPlusView && tierZoneId !== undefined,
+  });
+  const tierBestParse = tierLogsData?.bestPerformanceAverage;
 
   // Mythic+ logs setup
   const mpSeasonSlug = searchMpSeason ?? DEFAULT_MYTHIC_PLUS_SEASON;
@@ -250,12 +277,10 @@ function CharacterPage() {
               isLoadingProgression={isFetchingProgression}
               isError={isError}
               bestParseAverage={
-                (isMythicPlusView
-                  ? mpLogsData?.bestPerformanceAverage
-                  : raidLogsData?.bestPerformanceAverage) ?? null
+                (isMythicPlusView ? mpLogsData?.bestPerformanceAverage : tierBestParse) ?? null
               }
               bestParseSource={isMythicPlusView ? "M+" : "Raid"}
-              isLoadingBestParse={isMythicPlusView ? isFetchingMpLogs : isFetchingRaidLogs}
+              isLoadingBestParse={isMythicPlusView ? isFetchingMpLogs : isFetchingTierLogs}
             />
             <GearSection
               gear={gearData}
@@ -304,7 +329,7 @@ function CharacterPage() {
                 />
               ) : (
                 <RaidLogsTable
-                  logs={raidLogsData}
+                  logs={raidLogs}
                   isFetching={isFetchingRaidLogs}
                   class={characterInfo?.class}
                   zoneId={raidZoneId}

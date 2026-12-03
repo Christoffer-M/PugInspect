@@ -49,9 +49,9 @@ jobs:
           body: |
             Automated `pnpm season:update` run detected new API data.
 
-            Review the diff (zone matches, tier ranges, display names). At an
-            expansion boundary also update `scripts/season-config.mts` by hand
-            and re-run — see docs/SEASONAL_UPDATES.md.
+            Review the diff (zone matches, tier ranges, display names) **and
+            the WARNING lines below**. At an expansion boundary also update
+            `scripts/season-config.mts` by hand and re-run.
 
             <details><summary>Script output (includes warnings)</summary>
 
