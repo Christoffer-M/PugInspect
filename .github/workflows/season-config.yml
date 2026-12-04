@@ -10,7 +10,33 @@ permissions:
   pull-requests: write
 
 jobs:
+  # peter-evans/create-pull-request rebuilds chore/season-config-update from
+  # main and force-pushes it, so a daily run throws away anything pushed onto
+  # an open PR by hand — it ate three review commits on 2026-12-03. Skip the
+  # run while that PR is open: someone is already reviewing it, and the next
+  # run after they merge picks up everything that changed in the meantime.
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      open_pr: ${{ steps.check.outputs.number }}
+    steps:
+      - name: Look for an open season-config PR
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" \
+                 --head chore/season-config-update --state open \
+                 --json number --jq '.[0].number // ""')
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          if [ -n "$pr" ]; then
+            echo "PR #$pr is still open — leaving its branch alone." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   update:
+    needs: guard
+    if: needs.guard.outputs.open_pr == ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
