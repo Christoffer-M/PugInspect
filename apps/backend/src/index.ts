@@ -25,6 +25,7 @@ import { GraphQLError } from "graphql";
 import type { SelectionSetNode, ValidationRule } from "graphql";
 import { trace } from "@opentelemetry/api";
 import { createLogger } from "./schema/utils/logger.js";
+import { requestOrigin } from "./requestOrigin.js";
 
 const logger = createLogger({ service: "Server" });
 
@@ -153,7 +154,11 @@ function getClientIp(req: express.Request): string | undefined {
 
 // Crawlers execute the SPA and fire real GraphQL queries; resolvers use this
 // flag to serve them from the DB cache without spending upstream API quota.
-type GraphQLContext = BaseContext & { isBot: boolean; source: "companion" | "website" | "bot" };
+type GraphQLContext = BaseContext & {
+  isBot: boolean;
+  source: "companion" | "website" | "bot";
+  origin: ReturnType<typeof requestOrigin>;
+};
 
 const server = new ApolloServer<GraphQLContext>({
   typeDefs: characterTypedefs,
@@ -165,8 +170,17 @@ const server = new ApolloServer<GraphQLContext>({
       // Tags the request span with who sent it, so upstream API spend (WCL
       // quota above all) can be attributed companion vs website. The operation
       // name is already on the graphql span; bots aren't traced at all.
+      //
+      // Country and browser language separate a scraper from real visitors
+      // when its user agent doesn't: the 2026-11 headless-Chrome crawl rotated
+      // Chrome versions but always sent zh, first from Singapore and then from
+      // residential proxies elsewhere. See requestOrigin for why it stops there.
       async requestDidStart({ contextValue }) {
-        trace.getActiveSpan()?.setAttribute("app.source", contextValue.source);
+        const span = trace.getActiveSpan();
+        span?.setAttribute("app.source", contextValue.source);
+        const { country, language } = contextValue.origin;
+        if (country) span?.setAttribute("app.client.country", country);
+        if (language) span?.setAttribute("app.client.language", language);
       },
     },
   ],
@@ -236,7 +250,7 @@ app.use(
       const client = req.headers["x-puginspect-client"];
       const source: GraphQLContext["source"] =
         typeof client === "string" && client.startsWith("companion") ? "companion" : isBot ? "bot" : "website";
-      return { isBot, source };
+      return { isBot, source, origin: requestOrigin(req.headers) };
     },
   })
 );
