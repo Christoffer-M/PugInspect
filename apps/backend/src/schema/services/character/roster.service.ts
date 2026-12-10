@@ -24,7 +24,7 @@ const ROLE_BY_CLASS_SPEC = new Map(SPECS.map((s) => [`${s.className}/${s.specNam
 /** Role from the Blizzard profile's class + active spec. */
 export function roleForProfiles(profiles: { blizzardProfile?: BlizzardCharacterProfile }): SpecRole | null {
   const blizz = profiles.blizzardProfile;
-  if (!blizz) return null;
+  if (!blizz?.active_spec) return null;
   return ROLE_BY_CLASS_SPEC.get(`${blizz.character_class.name}/${blizz.active_spec.name}`) ?? null;
 }
 
