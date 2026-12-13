@@ -4,7 +4,7 @@ import type { Guild } from "@repo/graphql-types";
 export interface BlizzardCharacterFields {
   class: string;
   race: string;
-  activeSpec: string;
+  activeSpec: string | null;
   faction: string;
   gender: string;
   level: number;
@@ -22,7 +22,7 @@ export function mapBlizzardCharacter(
   return {
     class: profile.character_class.name,
     race: profile.race.name,
-    activeSpec: profile.active_spec.name,
+    activeSpec: profile.active_spec?.name ?? null,
     faction: profile.faction.name,
     gender: profile.gender.name,
     level: profile.level,

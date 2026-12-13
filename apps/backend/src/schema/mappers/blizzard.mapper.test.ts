@@ -76,4 +76,13 @@ describe("mapBlizzardCharacter", () => {
     expect(result.guild).toBeNull();
     expect(result.avatarUrl).toBeNull();
   });
+
+  // Blizzard omits active_spec for characters that haven't picked a spec yet.
+  it("maps a profile without an active spec", () => {
+    const { active_spec: _spec, ...specless } = profile;
+    const result = mapBlizzardCharacter(specless, null);
+
+    expect(result.activeSpec).toBeNull();
+    expect(result.class).toBe("Shaman");
+  });
 });

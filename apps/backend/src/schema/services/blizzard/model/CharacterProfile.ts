@@ -71,7 +71,8 @@ export interface BlizzardCharacterProfile {
   faction: BlizzardTypedValue;
   race: BlizzardKeyedEntity;
   character_class: BlizzardKeyedEntity;
-  active_spec: BlizzardKeyedEntity;
+  /** Absent for characters that haven't picked a specialization yet (e.g. low level). */
+  active_spec?: BlizzardKeyedEntity;
   realm: BlizzardRealm;
   guild?: BlizzardGuild;
   level: number;

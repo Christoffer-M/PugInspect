@@ -415,7 +415,7 @@ export async function persistBlizzardProfile(
     const db = getDb();
     const characterId = await upsertCharacter(db, key, {
       class: data.character_class.name,
-      specialization: data.active_spec.name,
+      specialization: data.active_spec?.name ?? null,
       race: data.race.name,
       thumbnailUrl: avatarUrl,
       itemLevel: data.equipped_item_level,
@@ -445,7 +445,7 @@ export async function persistBlizzardProfile(
 
     // Blizzard just confirmed this character exists, so it belongs in
     // autocomplete. Non-fatal: the profile is already cached.
-    await upsertDirectory([{ ...key, specId: data.active_spec.id, lastSeenAt: fetchedAtDate }]).catch((err: unknown) =>
+    await upsertDirectory([{ ...key, specId: data.active_spec?.id ?? null, lastSeenAt: fetchedAtDate }]).catch((err: unknown) =>
       logger.warn("Character directory write failed", { key, error: String(err) })
     );
 
