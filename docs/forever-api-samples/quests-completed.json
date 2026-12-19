@@ -1,0 +1,53 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/quests/completed?namespace=profile-forever-eu"
+    }
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  },
+  "quests": [
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/quest/6502?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": "Drakefire Amulet",
+      "id": 6502
+    },
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/quest/6501?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": "The Dragon's Eye",
+      "id": 6501
+    },
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/quest/4182?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": "Dragonkin Menace",
+      "id": 4182
+    },
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/quest/2870?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": "Against Lord Shalzaru",
+      "id": 2870
+    },
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/quest/97009?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": "Maerion's Misery",
+      "id": 97009
+    }
+  ]
+}

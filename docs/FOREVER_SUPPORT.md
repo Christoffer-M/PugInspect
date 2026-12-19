@@ -1,7 +1,8 @@
 # Supporting WoW: Forever — design stab
 
 Status: proposal, nothing implemented. Written 2026-12-02, revised 2026-12-19
-after a review against the code and post-launch community API reports.
+after a review against the code and post-launch community API reports. Step 0
+was verified against the live API on 2026-12-19.
 Screens: [PugInspect Forever canvas](https://claude.ai/artifact/Bte2ptArjxeLhLtPgyGYZd)
 (private; names, items and numbers on it are placeholder).
 
@@ -14,9 +15,10 @@ What that means for an applicant-vetting tool:
 
 | PugInspect feature | Forever |
 | --- | --- |
-| Profile, gear, item level | yes (Blizzard profile API) |
-| Raid progression | probably — `encounters` is reported working; `/encounters/raids` itself unconfirmed, and a different raid set |
-| Mythic+ rating / best runs / leaderboard crawl | not a feature of the game as far as we know — but the `mythic-keystone-profile` endpoint is reported to answer; see what it returns |
+| Profile, gear | yes (Blizzard profile API, verified 2026-12-19) |
+| Item level | **no** — neither the profile nor any equipped item carries one (verified) |
+| Raid progression | **not from `/encounters/raids`** — it answers 200 with no data for every character tried. Boss kill counts come from `achievements/statistics` instead (verified) |
+| Mythic+ rating / best runs / leaderboard crawl | no — `mythic-keystone-profile` is an empty shell and the season index 404s (verified) |
 | Raider.IO recent runs + score colour | no |
 | WarcraftLogs parses | **unverified** — WCL may or may not have a Forever partition |
 | Enchants / sockets / tier sets | different rules at level 60 |
@@ -57,21 +59,141 @@ That covers most of what the readiness page needs — gear, professions, build
 earlier worry that "the parts that make it good are exactly the parts nobody
 has confirmed" is mostly answered.
 
-**Still to verify with our own client credentials**, before writing code:
+### Verified on 2026-12-19, with our own client credentials
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" "https://eu.api.blizzard.com/profile/wow/character/<name>-<surname>?namespace=profile-forever-eu&locale=en_US"
-```
+Client-credentials token from `oauth.battle.net/token` (the endpoint the
+backend already uses), `locale=en_US`. Most of it was checked on EU; US was
+spot-checked and returned the same shapes. Characters were found through
+guild rosters: `/data/wow/guild/{slug}` takes plain-word slugs, so `progress`,
+`vanilla` and `dragonslayers` each gave dozens of level 60s. Trimmed sample
+responses are in [`forever-api-samples/`](forever-api-samples/README.md).
+The test character used there is `garretz-garretz` (EU, level 60 warrior).
 
-- `/encounters/raids` specifically, and the shape of its response
-- whether `/statistics` exposes hit (melee / ranged / spell) and defence, or
-  whether caps have to be summed from item stats
-- which quest IDs mark each raid's attunement, and that `/quests/completed`
-  returns them
-- what `/mythic-keystone-profile` returns (empty shell, or a real feature)
-- what `/specializations` looks like for Classic-style talent trees (point
-  totals per tree is all phase 1 needs)
-- the armory URL shape used for the "full tree" link (below)
+- **Namespaces and paths: confirmed.** `profile-forever-{region}`,
+  `dynamic-forever-{region}` and `static-forever-{region}` all work, and
+  Blizzard's own hrefs pin static to `static-1.60.1_70399-forever-{region}`.
+  Character URLs are realmless `/profile/wow/character/{first}-{surname}`.
+  Non-ASCII slugs work when percent-encoded (`warch%C3%ADef-…` → 200). An
+  unknown character returns 404 with the usual `BLZWEBAPI00000404` body.
+- **`ruleset/index`** (`dynamic-forever-eu` and `-us`): ids 1, 2, 3 and 15.
+  `/data/wow/ruleset/{id}` gives `name` (`Normal`, `Roleplay PvP`, …),
+  `status` and an `auctions` link. The realm, connected-realm, pvp-season and
+  mythic-keystone season indexes all 404.
+- **Profile body:** has `surname`, `ruleset {id, name}`, `name_search`
+  (`"First Surname"`) and `is_remix`. It has **no `realm`**, **no
+  `active_spec`**, **no `average_item_level` / `equipped_item_level`**, and
+  `active_title` only when the character has set one. `guild` is
+  `{name, id, slug, faction}` with **no `realm`**. The guild endpoint carries
+  `ruleset` instead.
+- **`/equipment`:** 200. Slots include `SHIRT`, `TABARD`, `RANGED` and `AMMO`,
+  and `equipped_item_sets` (tier sets) is present. **No item has a `level`**,
+  so there is no item level to show or average. `enchantments[]` has the
+  retail shape (`display_string`, `source_item`, `enchantment_id`,
+  `enchantment_slot: {type: PERMANENT}`). Armor kits (`Thick Armor Kit`) and
+  reputation shoulder enchants (`Flame Mantle of the Dawn`) appear there as
+  ordinary enchantments. No sockets were seen. Items 4 to 6 digits long
+  (e.g. 278920) are Forever-new.
+- **Item icons:** `/data/wow/media/item/{id}` in `static-forever-{region}`
+  answers 200 for both new and Classic item ids. Icons are served from
+  `render.worldofwarcraft.com/forever-eu/icons/…`. `/data/wow/item/{id}`
+  404s for every id tried, in both the unpinned and pinned namespace. We only
+  call media, so this does not affect us, but `resolveItemIcons` has to keep
+  the `forever-` in the namespace.
+- **`/character-media`:** 200 for every character tried. The asset keys are
+  `main-raw`, `main-sd-raw`, `avatar` and `avatar-sd`, so the existing
+  `key === "avatar"` lookup works. The hours-long 404 after a character first
+  appears was not seen, because every character tried was old enough.
+- **`/encounters`:** 200 with `dungeons` and `raids` links.
+  **`/encounters/raids` answers 200 with only `_links` + `character` (no
+  `expansions`) for every one of the 43 level 60s tried** (40 random EU, two
+  hand-picked, one US). That includes a warrior with an Onyxia kill and the
+  `Conqueror of the Lair` achievement. `/encounters/dungeons` is `_links`
+  only. Blizzard does not populate this endpoint for Forever.
+- **Boss kills live in `/achievements/statistics`**, under category
+  `Dungeons & Raids` → sub-category `Boss Kills`, as
+  `{id, name: "Onyxia kills (Onyxia's Lair)", quantity, last_updated_timestamp}`.
+  Only bosses the character has killed are listed. The parent category also
+  has `Total 10-player raids entered` / `20-player` / `40-player` counters.
+  The warrior above has 29 ten-player raid entries but no boss-kill
+  statistic for any ten-player raid. Either Forever's new raids have no kill
+  statistics yet, or they use a name we did not recognise. `/achievements`
+  has a `Raids` category (`Conqueror of the Lair`).
+- **`/statistics`: caps can be read directly.** `melee_hit`, `ranged_hit` and
+  `spell_hit` are `{rating_bonus, value, rating_normalized}`, with `value` as
+  a percentage. They include talents: a mage showed 6.0 / 6.0 / 12.0 and a
+  rogue 15 / 12 / 15. `defense` is `{base, effective}` (300 / 364 on a
+  geared tank). Retail-only fields (`mastery`, `versatility`, `avoidance`, …)
+  are present and zero. `armor.base` can underflow (`4294967182`), so read
+  `effective`.
+- **`/specializations`:** `specialization_groups[]` holds 2 groups (dual spec),
+  each with `is_active` and `specializations[3]`. Each tree has
+  `specialization {id, name}`, `specialization_name`, `spent_points` and
+  `talents[] {talent {id, name}, spell_tooltip {spell, description, cast_time,
+  power_cost}, talent_rank}`. The active group adds up to 51 at level 60
+  (e.g. 4 / 15 / 32). That is everything the `31 / 20 / 0` summary needs.
+  The spec name has to be derived (the highest-points tree in the active
+  group), since the profile has no `active_spec`.
+- **`/professions`:** `primaries[]` and `secondaries[]` (cooking, fishing,
+  first aid), each `{profession {id, name}, tiers[1] {skill_points,
+  max_skill_points, tier, known_recipes[]}}`. `max_skill_points` is the cap
+  of the rank the character has trained (e.g. 204 / 225), not 300. "Capped"
+  therefore means `skill_points === 300`.
+- **`/quests/completed`:** 200, `quests[] {id, name}` (around 1000–1250 for a
+  level 60). **Classic quest ids are kept**: Onyxia attunement
+  `6502 Drakefire Amulet` and `6501 The Dragon's Eye` appear for the
+  characters who did it. New Forever quests sit around 94000–100400. The
+  Molten Core attunement (`7848`) and Blackwing Lair (`7761`) were not
+  completed by any character we sampled, so they are still unconfirmed.
+- **`/mythic-keystone-profile`:** 200 with only `current_period {period {id}}`
+  and `character`. It is an empty shell.
+- **`/achievements`:** 200, the retail shape (`total_points`,
+  `achievements[]`, `category_progress[]`, `recent_events[]`).
+- `hunter-pets` 404s for a non-hunter, even though hunter profiles carry the
+  link. Not needed.
+- **Armory URL:**
+  `https://worldofwarcraft.blizzard.com/en-gb/forever/eu/armory/character/{first}-{surname}`
+  → 200, and so does `en-us/forever/us/…` for a US character. An unknown
+  character gives **500, not 404**, so a link built for a character we
+  could not load may land on an error page. Only link it after our own
+  lookup has succeeded. `X-Frame-Options: SAMEORIGIN`, as expected.
+- Privacy 404 seen in passing: one level 60 listed on a guild roster 404s on
+  the profile API. That matches the "Community Sites and Apps" report.
+
+### What this changes in the plan
+
+- **The raids panel cannot use the retail progression path.**
+  `fetchForeverProgression` should read `achievements/statistics` boss kills,
+  with a Forever table mapping statistic ids to raid bosses, instead of
+  `/encounters/raids`. Until we know which statistics Forever's own raids
+  use, the panel can only show the Classic raids (Onyxia confirmed). Ship
+  phase 1 with that, or leave raids out, rather than show an empty
+  progression box. Do **not** treat an empty `/encounters/raids` as "not
+  found".
+- **No item level anywhere.** The "gear data path, reused end to end" below
+  is wrong as written: `gear.mapper.ts` reads `it.level.value`
+  unconditionally (item rows and `computeEquippedItemLevel`), and
+  `blizzard.mapper.ts` / `persistence.ts` read `equipped_item_level`. Forever
+  gear needs `level` to be optional and an item row that shows quality, not
+  item level, which the canvas already leads with. The directory and
+  `itemLevel` columns get `null`.
+- **Caps are free:** no per-item summing, and no hit/defence math beyond the
+  cap table.
+- **Enchant check:** decide whether armor kits and reputation shoulder
+  enchants count as "enchanted". They come through as ordinary enchantments.
+- **Armory link:** only after a successful lookup (an unknown name gives a
+  500 page).
+
+### Still to verify
+
+- Which `achievements/statistics` entries, if any, record kills in
+  Forever's new (10-player) raids. This needs a character known to have
+  killed one of them, or the raid's boss names.
+- Molten Core / Blackwing Lair attunement quest ids. Classic ids are
+  probably kept, as 6502 is, but no character we sampled had done them.
+- The `character-media` delay after a character first appears.
+- KR / TW (only EU and US were probed).
+- Whether WarcraftLogs has a Forever partition (not an API question for
+  Blizzard).
 
 **Availability gotchas the product has to handle**
 
@@ -83,9 +205,11 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" "http
 - `character-media` can stay 404 for **hours** (reports of overnight to ~12h)
   after the character first appears. The avatar needs a fallback (the canvas
   already draws a class-coloured initial).
-- Many item IDs 404 from `/data/wow/item/{id}` in `static-forever`. Item icon
-  lookup (`blizzard.services.ts` `resolveItemIcons`) will miss often; the gear
-  row must look right with no icon.
+- `/data/wow/item/{id}` 404s in `static-forever` (verified for every id we
+  tried). Item icon lookup (`blizzard.services.ts` `resolveItemIcons`) uses
+  `/data/wow/media/item/{id}`, and that answered 200 in
+  `static-forever-{region}`, so icons should mostly work. The gear row should
+  still look right with no icon.
 
 ## The product: a readiness check, not a scoreboard
 
@@ -183,8 +307,8 @@ theme override (accent + heading font), and Forever-shaped components:
 state instead of item level.
 
 **Reused as-is** — the page chassis and atmospheric background, `Page`,
-`SectionTitle` (recoloured by the theme), the gear data path end to end,
-search history.
+`SectionTitle` (recoloured by the theme), the gear data path (with `level`
+made optional; Forever items have none, see step 0), search history.
 
 **Dropped** — M+ season picker, raid/partition pickers, Raider.IO colour scale,
 spec-meta, the alts panel (no M+ to correlate on), the rankings panel (until
@@ -221,12 +345,17 @@ export const ns = (kind: "profile" | "static" | "dynamic", region: string, game:
 - `characterProfile.service.ts`: for Forever, Raider.IO and (until proven
   otherwise) WarcraftLogs resolve to `null`. The existing `*Requested` flags
   already do this — the Forever query simply doesn't request them.
+- `gear.mapper.ts`, `blizzard.mapper.ts`, `persistence.ts`: Forever has no
+  item level (no `level` on items, no `equipped_item_level` /
+  `average_item_level` on the profile). Make these optional and return `null`
+  for Forever instead of throwing.
 - `progression.service.ts`: **not a flag.** `fetchProfile` fetches the M+
   season index and both keystone seasons before raids, and treats a raids 404
   as "character not found". Forever needs its own `fetchForeverProgression`:
-  raids only, no season index, same stale-snapshot fallback. Its raid list
-  comes from a Forever `RAIDS` table, not the retail one the mapper reads
-  today.
+  no season index, same stale-snapshot fallback. It reads boss kills from
+  `achievements/statistics` (`Dungeons & Raids` → `Boss Kills`), because
+  `/encounters/raids` is empty for Forever (step 0). A Forever
+  `SEASON-CONFIG:` table maps statistic ids to raid and boss.
 - New GraphQL fields the readiness panel needs: `talents` (per-tree point
   totals only — see below), `professions`, and a derived
   `readiness { gaps, checks }`. Derive the checks server-side so any later
@@ -255,7 +384,8 @@ export const ns = (kind: "profile" | "static" | "dynamic", region: string, game:
   summary (`31 / 20 / 0`, the spec name) and links out for the detail.
   Embedding was the first idea and is not available: wowhead.com sends
   `X-Frame-Options: DENY` and the Blizzard armory sends `SAMEORIGIN`, so
-  neither can be iframed. Verify the URL shape in step 0.
+  neither can be iframed. URL shape verified in step 0. Link only after our
+  own lookup succeeds, because an unknown name gives a 500 page there.
 - **A `game` column.** The reserved realm slug carries it in storage.
 - **Rulesets.** The profile carries one (PvP / Normal / RP); show it as a
   label if it is cheap, never key on it — names are unique per region.
@@ -275,7 +405,9 @@ wrong-enchant flag, and there is no Rankings panel.
 
 ## Phase 1, in order
 
-1. Finish step 0 (the "still to verify" list above).
+1. ~~Finish step 0~~ — done 2026-12-19. What is left on its "Still to
+   verify" list does not block the character page. It only limits the raids
+   panel and the MC/BWL attunement checks.
 2. Retail fixes that stand on their own: the quality colours, the
    `guild.realm` guard.
 3. The isolation work and its tests — before any Forever character can be
