@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isKnownRealm, normalizeRealm, realmDisplayName, realmSlugsStartingWith, resolveRealm } from "./helpers.js";
+import {
+  FOREVER_REALM,
+  isForever,
+  isKnownRealm,
+  normalizeRealm,
+  realmDisplayName,
+  realmSlugsStartingWith,
+  resolveRealm,
+} from "./helpers.js";
+import { REALM_NAMES, REALM_SLUGS } from "../../generated/realmSlugs.js";
+import { VALID_REGIONS } from "./regions.js";
 
 /**
  * The backend is the boundary where a realm becomes canonical: whatever a
@@ -89,5 +99,47 @@ describe("realmDisplayName", () => {
 
   it("falls back to the slug for a realm the table doesn't know", () => {
     expect(realmDisplayName("brand-new-realm", "eu")).toBe("brand-new-realm");
+  });
+});
+
+/**
+ * WoW: Forever characters are stored under a reserved realm slug. It is only
+ * safe while no retail realm can ever produce or match it.
+ */
+describe("FOREVER_REALM", () => {
+  it("is not a retail realm slug or name in any region", () => {
+    // If this fails, a retail realm has taken the reserved slug: Forever
+    // storage and that realm's characters would share keys. Pick a new
+    // reserved slug before running `pnpm season:update` again.
+    for (const [region, table] of Object.entries(REALM_SLUGS)) {
+      expect(Object.values(table), region).not.toContain(FOREVER_REALM);
+      expect(Object.keys(table), region).not.toContain(FOREVER_REALM);
+    }
+    for (const [region, names] of Object.entries(REALM_NAMES)) {
+      expect(Object.keys(names), region).not.toContain(FOREVER_REALM);
+    }
+  });
+
+  it("is never a known realm, so the sitemap can't publish it", () => {
+    for (const region of VALID_REGIONS) {
+      expect(isKnownRealm(FOREVER_REALM, region)).toBe(false);
+      expect(isKnownRealm("Forever", region)).toBe(false);
+    }
+  });
+
+  it("resolves to itself in any casing, never through the slug-guess fallback", () => {
+    for (const typed of ["forever", "Forever", "FOREVER", " forever "]) {
+      expect(resolveRealm(typed, "eu")).toBe(FOREVER_REALM);
+      expect(isForever(typed)).toBe(true);
+    }
+    expect(isForever("tarren-mill")).toBe(false);
+    expect(isForever("forever-realm")).toBe(false);
+  });
+
+  it("is never offered as a half-typed realm match", () => {
+    for (const region of VALID_REGIONS) {
+      for (const typed of ["for", "fore", "forever"])
+        expect(realmSlugsStartingWith(typed, region)).not.toContain(FOREVER_REALM);
+    }
   });
 });

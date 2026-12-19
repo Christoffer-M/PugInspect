@@ -30,3 +30,12 @@ describe("directoryRows", () => {
     expect(directoryRows("us", [{ leading_groups: [{ completed_timestamp: 1, members: [member("A", undefined, 1)] }] }])).toEqual([]);
   });
 });
+
+describe("directoryRows and WoW: Forever", () => {
+  it("never yields a row under the reserved Forever realm slug", () => {
+    const rows = directoryRows("eu", [
+      { leading_groups: [{ completed_timestamp: 1, members: [member("Rhenna", "forever", 1), member("Pugsley", "kazzak", 2)] }] },
+    ]);
+    expect(rows.map((r) => r.realm)).toEqual(["kazzak"]);
+  });
+});

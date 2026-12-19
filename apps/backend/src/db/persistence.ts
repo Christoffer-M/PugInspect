@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { getDb } from "./index.js";
 import { upsertDirectory } from "./characterDirectory.js";
-import { isKnownRealm } from "../schema/utils/helpers.js";
+import { isForever, isKnownRealm } from "../schema/utils/helpers.js";
 import {
   characters,
   characterRioSnapshots,
@@ -444,10 +444,14 @@ export async function persistBlizzardProfile(
       });
 
     // Blizzard just confirmed this character exists, so it belongs in
-    // autocomplete. Non-fatal: the profile is already cached.
-    await upsertDirectory([{ ...key, specId: data.active_spec?.id ?? null, lastSeenAt: fetchedAtDate }]).catch((err: unknown) =>
-      logger.warn("Character directory write failed", { key, error: String(err) })
-    );
+    // autocomplete. Non-fatal: the profile is already cached. Never for a
+    // WoW: Forever character — the directory feeds retail autocomplete, and
+    // Forever is deliberately kept out of it (docs/FOREVER_SUPPORT.md).
+    if (!isForever(key.realm)) {
+      await upsertDirectory([{ ...key, specId: data.active_spec?.id ?? null, lastSeenAt: fetchedAtDate }]).catch((err: unknown) =>
+        logger.warn("Character directory write failed", { key, error: String(err) })
+      );
+    }
 
     return characterId;
   } catch (err) {
@@ -727,6 +731,10 @@ export type SitemapCharacter = {
  * us something beyond a wasted row. Realms are resolved at the API boundary
  * now, so this only screens rows written before that — and realms too new to
  * be in the table, which is the right call for a sitemap either way.
+ *
+ * WoW: Forever characters (stored under the reserved realm slug) are never
+ * listed. isKnownRealm already rejects that slug; the explicit isForever check
+ * keeps the exclusion if isKnownRealm ever changes.
  */
 export async function getSitemapCharacters(limit: number): Promise<SitemapCharacter[]> {
   try {
@@ -740,7 +748,7 @@ export async function getSitemapCharacters(limit: number): Promise<SitemapCharac
       .from(characters)
       .orderBy(desc(characters.updatedAt))
       .limit(limit);
-    return rows.filter((r) => isKnownRealm(r.realm, r.region));
+    return rows.filter((r) => !isForever(r.realm) && isKnownRealm(r.realm, r.region));
   } catch (err) {
     logger.error("DB query failed (getSitemapCharacters)", { error: String(err) });
     return [];

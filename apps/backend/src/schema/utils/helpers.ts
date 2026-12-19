@@ -31,6 +31,25 @@ function squashRealm(realm: string): string {
 }
 
 /**
+ * Reserved realm slug that WoW: Forever characters are stored under.
+ *
+ * Forever characters are realmless (`firstname-surname`, unique per region),
+ * but every key in storage — the `characters` unique index, the directory,
+ * roster JSON, cache keys — is `(region, realm, name)`. Storing them under one
+ * reserved slug keeps that key without a migration. The slug must never be
+ * treated as a retail realm: it is not in REALM_SLUGS (realm.test.ts fails if
+ * a retail realm by that name ever appears), so isKnownRealm is false for it,
+ * and every surface that lists characters (directory/autocomplete, sitemap)
+ * skips it explicitly via isForever. See docs/FOREVER_SUPPORT.md.
+ */
+export const FOREVER_REALM = "forever";
+
+/** Whether a realm is the reserved WoW: Forever slug, in any casing a client sends. */
+export function isForever(realm: string): boolean {
+  return realm.trim().toLowerCase() === FOREVER_REALM;
+}
+
+/**
  * Resolve any realm a client sends to Blizzard's own slug.
  *
  * normalizeRealm below only reformats punctuation, so it turns the
@@ -49,13 +68,17 @@ function squashRealm(realm: string): string {
  * unvouched-for so the sitemap can decline to publish them.
  */
 export function resolveRealm(realm: string, region: string): string {
+  // The reserved slug passes through as-is: never let the table lookup or
+  // the case-boundary guess turn it into something else.
+  if (isForever(realm)) return FOREVER_REALM;
   return (
     REALM_SLUGS[region.toLowerCase()]?.[squashRealm(realm)] ??
     normalizeRealm(realm.replace(/(\p{Ll})(\p{Lu})/gu, "$1-$2").replace(/(\p{L})(\d)/gu, "$1-$2"))
   );
 }
 
-/** Whether a realm resolves to a slug Blizzard actually publishes. */
+/** Whether a realm resolves to a slug Blizzard actually publishes. Always
+ * false for FOREVER_REALM, which is not a retail realm. */
 export function isKnownRealm(realm: string, region: string): boolean {
   return REALM_SLUGS[region.toLowerCase()]?.[squashRealm(realm)] !== undefined;
 }

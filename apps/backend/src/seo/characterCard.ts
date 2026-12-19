@@ -1,7 +1,7 @@
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { getCharacterSeoSnapshot, type CharacterSeoSnapshot } from "../db/persistence.js";
-import { normalizeName, resolveRealm } from "../schema/utils/helpers.js";
+import { isForever, normalizeName, resolveRealm } from "../schema/utils/helpers.js";
 import { VALID_REGIONS } from "../schema/utils/regions.js";
 import { createLogger } from "../schema/utils/logger.js";
 import { currentRaidProgress, topTimedKey } from "./progress.js";
@@ -220,7 +220,8 @@ export async function renderCharacterCard(
   const regionLc = region.trim().toLowerCase();
   const realmSlug = resolveRealm(realm, regionLc);
   const nameLc = normalizeName(name);
-  if (!VALID_REGIONS.has(regionLc) || !realmSlug || !nameLc) return null;
+  // The reserved WoW: Forever slug is not a retail realm: no retail card for it.
+  if (!VALID_REGIONS.has(regionLc) || !realmSlug || isForever(realmSlug) || !nameLc) return null;
 
   const cacheKey = `${regionLc}:${realmSlug}:${nameLc}`;
   const cached = cache.get(cacheKey);

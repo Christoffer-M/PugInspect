@@ -4,7 +4,7 @@ import {
   getRosterBySlug,
   type CharacterSeoSnapshot,
 } from "../db/persistence.js";
-import { normalizeName, resolveRealm } from "../schema/utils/helpers.js";
+import { isForever, normalizeName, resolveRealm } from "../schema/utils/helpers.js";
 import { VALID_REGIONS } from "../schema/utils/regions.js";
 import { createLogger } from "../schema/utils/logger.js";
 import { currentRaidProgress, topTimedKey } from "./progress.js";
@@ -225,6 +225,8 @@ export async function renderCharacterPageHtml(
   if (!VALID_REGIONS.has(regionLc)) return null;
   if (!nameLc || nameLc.length > MAX_NAME_LENGTH) return null;
   if (!realmSlug || realmSlug.length > MAX_REALM_LENGTH) return null;
+  // The reserved WoW: Forever slug is not a retail realm: no retail page for it.
+  if (isForever(realmSlug)) return null;
 
   const snapshot = await getCharacterSeoSnapshot({
     region: regionLc,

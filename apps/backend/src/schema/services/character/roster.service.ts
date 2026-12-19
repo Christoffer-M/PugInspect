@@ -5,7 +5,7 @@ import { WarcraftLogsService } from "../warcraftLogs/warcraftlogs.services.js";
 import { SPECS } from "../mythicPlusStats/specs.js";
 import type { BlizzardCharacterProfile } from "../blizzard/model/CharacterProfile.js";
 import { trace } from "@opentelemetry/api";
-import { normalizeName, normalizeRealm } from "../../utils/helpers.js";
+import { isForever, normalizeName, normalizeRealm } from "../../utils/helpers.js";
 import { withSpan } from "../../utils/spans.js";
 import { createLogger } from "../../utils/logger.js";
 
@@ -81,8 +81,9 @@ export async function getRosterProfiles(
     const realm = normalizeRealm(c.realm);
     const key = `${name}:${realm}`;
     // Same sanity caps as createRoster - oversized input never reaches
-    // upstream URLs or cache keys.
-    const skip = !name || !realm || name.length > 50 || realm.length > 100 || seen.has(key);
+    // upstream URLs or cache keys. The reserved WoW: Forever slug is not a
+    // retail realm, so it is a notFound placeholder too.
+    const skip = !name || !realm || isForever(realm) || name.length > 50 || realm.length > 100 || seen.has(key);
     if (!skip) seen.add(key);
     return { name, realm, skip, role: c.role ?? null };
   });

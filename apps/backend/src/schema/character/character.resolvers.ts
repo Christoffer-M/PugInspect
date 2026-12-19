@@ -37,7 +37,7 @@ import { VALID_REGIONS } from "../utils/regions.js";
 import { getRosterProfiles } from "../services/character/roster.service.js";
 import { getCharacterSuggestions } from "../services/character/characterSuggestions.service.js";
 import { getRosterBySlug, insertRoster, updateRosterCharacters } from "../../db/persistence.js";
-import { normalizeName, resolveRealm } from "../utils/helpers.js";
+import { isForever, normalizeName, resolveRealm } from "../utils/helpers.js";
 
 /**
  * Return type for the Query.character resolver.
@@ -91,7 +91,9 @@ function validateRosterInput(args: {
     .map((c) => ({ name: normalizeName(c.name), realm: resolveRealm(c.realm, region) }))
     .filter((c) => {
       const key = `${c.name}:${c.realm}`;
-      if (!c.name || !c.realm || c.name.length > 50 || c.realm.length > 100 || seen.has(key)) {
+      // The reserved WoW: Forever slug is not a retail realm: a retail
+      // roster drops it like any other invalid entry.
+      if (!c.name || !c.realm || isForever(c.realm) || c.name.length > 50 || c.realm.length > 100 || seen.has(key)) {
         return false;
       }
       seen.add(key);
@@ -136,6 +138,13 @@ export default {
         realm: resolveRealm(args.realm, args.region),
         region: args.region.toLowerCase(),
       };
+
+      // The reserved WoW: Forever slug is storage, not a retail realm: a
+      // retail request for it (/eu/forever/<name>) is an unknown realm, and
+      // must never reach Forever data or write under that key.
+      if (isForever(args.realm)) {
+        throw new GraphQLError("Unknown realm", { extensions: { code: "NOT_FOUND" } });
+      }
 
       // Crawlers render the SPA and fire the same queries real users do; serve
       // them from the DB cache only (stale allowed) so bot crawls never spend

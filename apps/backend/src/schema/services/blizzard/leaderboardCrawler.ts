@@ -1,5 +1,5 @@
 import { createLogger } from "../../utils/logger.js";
-import { normalizeName } from "../../utils/helpers.js";
+import { isForever, normalizeName } from "../../utils/helpers.js";
 import { VALID_REGIONS } from "../../utils/regions.js";
 import { BlizzardService } from "./blizzard.services.js";
 import { directorySizes, upsertDirectory } from "../../../db/characterDirectory.js";
@@ -37,7 +37,10 @@ export function directoryRows(region: string, boards: MythicLeaderboard[]): NewC
   for (const group of boards.flatMap((b) => b.leading_groups ?? [])) {
     for (const m of group.members) {
       const realm = m.profile.realm.slug;
-      if (!realm) continue;
+      // Retail boards never carry the reserved WoW: Forever slug unless a retail
+      // realm takes that name (realm.test.ts fails first); never let it into the
+      // directory regardless, since the directory feeds retail autocomplete.
+      if (!realm || isForever(realm)) continue;
       const name = normalizeName(m.profile.name);
       const key = `${realm}:${name}`;
       const lastSeenAt = new Date(group.completed_timestamp);

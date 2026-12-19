@@ -813,3 +813,104 @@ describe("Roster Check", () => {
     });
   });
 });
+
+/**
+ * WoW: Forever characters are stored under the reserved realm slug "forever".
+ * Until the API takes an explicit game, every retail entry point must treat
+ * that slug as an unknown realm, so /eu/forever/<name> on the retail site
+ * can never reach Forever data or write under the reserved key.
+ */
+describe("the reserved WoW: Forever realm on retail entry points", () => {
+  it("rejects Query.character for realm forever, in any casing, before any lookup", async () => {
+    for (const realm of ["forever", "Forever", "FOREVER"]) {
+      const result = await execute(CHARACTER_QUERY, { name: "rhenna-thornvale", realm, region: "eu" });
+      expect(result.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
+      expect(result.data?.character ?? null).toBeNull();
+    }
+    expect(getCharacterProfiles).not.toHaveBeenCalled();
+    expect(recordSearchEvent).not.toHaveBeenCalled();
+  });
+
+  it("marks a forever roster entry notFound without looking it up, keeping positions 1:1", async () => {
+    vi.mocked(getCharacterProfiles).mockResolvedValue({
+      blizzardProfile,
+      blizzardAvatarUrl: null,
+      rioProfile: undefined,
+      progression: undefined,
+      warcraftLogsProfile: undefined,
+      characterId: "char-uuid-1",
+      equipment: undefined,
+    });
+
+    const result = await execute(
+      `query Roster($region: String!, $characters: [RosterCharacterInput!]!) {
+        rosterCharacters(region: $region, characters: $characters) { name realmSlug notFound }
+      }`,
+      {
+        region: "eu",
+        characters: [
+          { name: "Rhenna-Thornvale", realm: "Forever" },
+          { name: "Pugsley", realm: "Kazzak" },
+        ],
+      }
+    );
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data!.rosterCharacters).toEqual([
+      { name: "rhenna-thornvale", realmSlug: "forever", notFound: true },
+      { name: "Pugsley", realmSlug: "kazzak", notFound: false },
+    ]);
+    expect(getCharacterProfiles).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getCharacterProfiles).mock.lastCall![0]).toMatchObject({ realm: "kazzak" });
+  });
+
+  it("drops forever entries from a saved roster", async () => {
+    vi.mocked(insertRoster).mockResolvedValue({ slug: "abcd1234", editSecret: "s3cret" });
+
+    const result = await execute(
+      `mutation CreateRoster($region: String!, $characters: [RosterCharacterInput!]!) {
+        createRoster(region: $region, characters: $characters) { characters { name realm } }
+      }`,
+      {
+        region: "eu",
+        characters: [
+          { name: "Rhenna-Thornvale", realm: "forever" },
+          { name: "Pugsley", realm: "Kazzak" },
+        ],
+      }
+    );
+
+    expect(result.errors).toBeUndefined();
+    expect(insertRoster).toHaveBeenCalledWith("eu", [{ name: "pugsley", realm: "kazzak" }]);
+  });
+
+  it("never suggests a forever directory row", async () => {
+    vi.mocked(searchDirectory).mockResolvedValueOnce([
+      { name: "rhenna-thornvale", realm: "forever" },
+      { name: "rhenna", realm: "kazzak" },
+    ]);
+
+    const result = await execute(
+      `query Suggestions($region: String!, $searchString: String!) {
+        characterSuggestions(region: $region, searchString: $searchString) { realmSlug }
+      }`,
+      { region: "eu", searchString: "rhenna" }
+    );
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data!.characterSuggestions).toEqual([{ realmSlug: "kazzak" }]);
+  });
+
+  it("never narrows suggestions to the forever slug when it is typed as a realm", async () => {
+    vi.mocked(RaiderIOService.getCharacterSuggestions).mockResolvedValue([]);
+    await execute(
+      `query Suggestions($region: String!, $searchString: String!) {
+        characterSuggestions(region: $region, searchString: $searchString) { realmSlug }
+      }`,
+      { region: "eu", searchString: "rhenna-forever" }
+    );
+    // "forever" is not a retail realm and no realm name starts with it, so the
+    // directory is skipped outright rather than searched under the reserved key.
+    expect(searchDirectory).not.toHaveBeenCalled();
+  });
+});

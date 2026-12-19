@@ -173,3 +173,12 @@ describe("renderCharacterPageHtml", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 });
+
+describe("the reserved WoW: Forever realm", () => {
+  it("has no retail character page, and never reads the snapshot", async () => {
+    for (const realm of ["forever", "Forever"]) {
+      expect(await renderCharacterPageHtml("eu", realm, "rhenna-thornvale")).toBeNull();
+    }
+    expect(getCharacterSeoSnapshot).not.toHaveBeenCalled();
+  });
+});

@@ -1,7 +1,7 @@
 import { trace } from "@opentelemetry/api";
 import type { QueryCharacterSuggestionsArgs } from "@repo/graphql-types";
 import { searchDirectory } from "../../../db/characterDirectory.js";
-import { isKnownRealm, normalizeName, realmDisplayName, realmSlugsStartingWith, resolveRealm } from "../../utils/helpers.js";
+import { isForever, isKnownRealm, normalizeName, realmDisplayName, realmSlugsStartingWith, resolveRealm } from "../../utils/helpers.js";
 import { createLogger } from "../../utils/logger.js";
 import { withSpan } from "../../utils/spans.js";
 import { RaiderIOService, type CharacterSearchResponse } from "../raiderIo/raiderio.services.js";
@@ -45,7 +45,10 @@ export function getCharacterSuggestions(args: QueryCharacterSuggestionsArgs): Pr
     if (parsed && parsed.realms?.length !== 0) {
       try {
         const rows = await searchDirectory(region, parsed.name, parsed.realms);
-        own = rows.map((r) => ({
+        // The directory never receives WoW: Forever characters (persistence
+        // and the crawler both skip them); this keeps a stray row, from before
+        // that guard or a future writer, out of retail autocomplete too.
+        own = rows.filter((r) => !isForever(r.realm)).map((r) => ({
           // Stored lowercase; WoW itself capitalizes only the first letter.
           name: r.name.charAt(0).toUpperCase() + r.name.slice(1),
           realm: realmDisplayName(r.realm, region),
