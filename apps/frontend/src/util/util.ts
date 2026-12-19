@@ -5,6 +5,7 @@ export {
   getClassColor,
   WOW_QUALITY_COLORS,
   getQualityColor,
+  getTextColorOn,
 } from "@repo/ui";
 
 export const upperCaseFirstLetter = (str: string) => {
