@@ -111,15 +111,13 @@ canvas). Phase 1: the current Forever raid from season config, no picker. A
 picker is a later addition if raid leads ask for it.
 
 **Enchant check, phase 1 scope:** enchanted or not, per enchantable slot.
-Judging *which* enchant is right for the class (the canvas flags +Strength
-bracers on a hunter) needs a per-class enchant table — that is phase 2, and
-the canvas should not show it until then.
+Judging *which* enchant is right for the class needs a per-class enchant
+table — that is phase 2, and the canvas does not show it.
 
 **Rankings are not on the phase 1 page.** A panel that is empty for every
 character is the same noise as an always-green tile. When WarcraftLogs opens
 a Forever partition, add the panel then, reusing `ParsePill` and
-`getParseColor` with the retail colour scale. The canvas draws the populated
-version for that day.
+`getParseColor` with the retail colour scale. The canvas leaves it out.
 
 Roster Check is **not** in phase 1. It looked like free reuse and isn't: the
 backend half nearly is — `getRosterProfiles` already fans out to the same
@@ -271,12 +269,9 @@ body size. The mockups use lightened `#4aa3ff` (7.3:1) and `#c08bff` (7.7:1).
 This affects the retail pages today too; fix it there first and Forever
 inherits it.
 
-Canvas fixes to make before it is used as the build reference:
-
-- Equipment header and the Enchants tile say "10 of 12 enchanted"; the gear
-  grid has 10 enchantable slots, 7 enchanted.
-- Drop the wrong-enchant flag on the bracers (phase 2).
-- Replace the populated Rankings panel with nothing for phase 1.
+The canvas matches the phase 1 scope as of 2026-12-19: enchant counts agree
+between the header, the Enchants tile and the gear grid (8 of 10), there is no
+wrong-enchant flag, and there is no Rankings panel.
 
 ## Phase 1, in order
 
