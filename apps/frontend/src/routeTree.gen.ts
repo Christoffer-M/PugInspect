@@ -14,8 +14,10 @@ import { Route as CompanionTelemetryRouteImport } from './routes/companion-telem
 import { Route as MythicPlusRouteImport } from './routes/mythic-plus'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as StatsRouteImport } from './routes/stats'
+import { Route as ForeverIndexRouteImport } from './routes/forever.index'
 import { Route as RosterIndexRouteImport } from './routes/roster.index'
 import { Route as RegionRealmNameRouteImport } from './routes/$region.$realm.$name'
+import { Route as ForeverRegionNameRouteImport } from './routes/forever.$region.$name'
 import { Route as RosterRegionSlugRouteImport } from './routes/roster.$region.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -43,6 +45,11 @@ const StatsRoute = StatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForeverIndexRoute = ForeverIndexRouteImport.update({
+  id: '/forever/',
+  path: '/forever/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RosterIndexRoute = RosterIndexRouteImport.update({
   id: '/roster/',
   path: '/roster/',
@@ -51,6 +58,11 @@ const RosterIndexRoute = RosterIndexRouteImport.update({
 const RegionRealmNameRoute = RegionRealmNameRouteImport.update({
   id: '/$region/$realm/$name',
   path: '/$region/$realm/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForeverRegionNameRoute = ForeverRegionNameRouteImport.update({
+  id: '/forever/$region/$name',
+  path: '/forever/$region/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RosterRegionSlugRoute = RosterRegionSlugRouteImport.update({
@@ -65,8 +77,10 @@ export interface FileRoutesByFullPath {
   '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
+  '/forever/': typeof ForeverIndexRoute
   '/roster/': typeof RosterIndexRoute
   '/$region/$realm/$name': typeof RegionRealmNameRoute
+  '/forever/$region/$name': typeof ForeverRegionNameRoute
   '/roster/$region/$slug': typeof RosterRegionSlugRoute
 }
 export interface FileRoutesByTo {
@@ -75,8 +89,10 @@ export interface FileRoutesByTo {
   '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
+  '/forever': typeof ForeverIndexRoute
   '/roster': typeof RosterIndexRoute
   '/$region/$realm/$name': typeof RegionRealmNameRoute
+  '/forever/$region/$name': typeof ForeverRegionNameRoute
   '/roster/$region/$slug': typeof RosterRegionSlugRoute
 }
 export interface FileRoutesById {
@@ -86,8 +102,10 @@ export interface FileRoutesById {
   '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
+  '/forever/': typeof ForeverIndexRoute
   '/roster/': typeof RosterIndexRoute
   '/$region/$realm/$name': typeof RegionRealmNameRoute
+  '/forever/$region/$name': typeof ForeverRegionNameRoute
   '/roster/$region/$slug': typeof RosterRegionSlugRoute
 }
 export interface FileRouteTypes {
@@ -98,8 +116,10 @@ export interface FileRouteTypes {
     | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
+    | '/forever/'
     | '/roster/'
     | '/$region/$realm/$name'
+    | '/forever/$region/$name'
     | '/roster/$region/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -108,8 +128,10 @@ export interface FileRouteTypes {
     | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
+    | '/forever'
     | '/roster'
     | '/$region/$realm/$name'
+    | '/forever/$region/$name'
     | '/roster/$region/$slug'
   id:
     | '__root__'
@@ -118,8 +140,10 @@ export interface FileRouteTypes {
     | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
+    | '/forever/'
     | '/roster/'
     | '/$region/$realm/$name'
+    | '/forever/$region/$name'
     | '/roster/$region/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -129,8 +153,10 @@ export interface RootRouteChildren {
   MythicPlusRoute: typeof MythicPlusRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   StatsRoute: typeof StatsRoute
+  ForeverIndexRoute: typeof ForeverIndexRoute
   RosterIndexRoute: typeof RosterIndexRoute
   RegionRealmNameRoute: typeof RegionRealmNameRoute
+  ForeverRegionNameRoute: typeof ForeverRegionNameRoute
   RosterRegionSlugRoute: typeof RosterRegionSlugRoute
 }
 
@@ -171,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forever/': {
+      id: '/forever/'
+      path: '/forever'
+      fullPath: '/forever/'
+      preLoaderRoute: typeof ForeverIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/roster/': {
       id: '/roster/'
       path: '/roster'
@@ -183,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: '/$region/$realm/$name'
       fullPath: '/$region/$realm/$name'
       preLoaderRoute: typeof RegionRealmNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forever/$region/$name': {
+      id: '/forever/$region/$name'
+      path: '/forever/$region/$name'
+      fullPath: '/forever/$region/$name'
+      preLoaderRoute: typeof ForeverRegionNameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roster/$region/$slug': {
@@ -201,8 +241,10 @@ const rootRouteChildren: RootRouteChildren = {
   MythicPlusRoute: MythicPlusRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   StatsRoute: StatsRoute,
+  ForeverIndexRoute: ForeverIndexRoute,
   RosterIndexRoute: RosterIndexRoute,
   RegionRealmNameRoute: RegionRealmNameRoute,
+  ForeverRegionNameRoute: ForeverRegionNameRoute,
   RosterRegionSlugRoute: RosterRegionSlugRoute,
 }
 export const routeTree = rootRouteImport

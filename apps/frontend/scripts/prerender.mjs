@@ -72,6 +72,18 @@ export const PAGES = [
     ],
   },
   {
+    file: "forever.html",
+    path: "/forever",
+    nav: "WoW: Forever",
+    title: "WoW: Forever Raid Readiness Check | PugInspect",
+    description:
+      "Vet a World of Warcraft: Forever applicant before the invite - enchants on every slot, talent build, professions and Classic raid kills, straight from the Blizzard profile API.",
+    h1: "Read an applicant before you invite them.",
+    body: [
+      "<p>There is no score to hide behind at sixty. Look up a WoW: Forever character by region, first name and surname to see whether the gear is enchanted, the build is sane and the boss has been killed before.</p>",
+    ],
+  },
+  {
     file: "privacy-policy.html",
     path: "/privacy-policy",
     nav: "Privacy policy",
