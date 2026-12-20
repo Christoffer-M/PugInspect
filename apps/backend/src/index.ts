@@ -8,6 +8,8 @@ import {
   refreshMythicPlusStats,
 } from "./schema/services/mythicPlusStats/mythicPlusStats.services.js";
 import characterResolvers from "./schema/character/character.resolvers.js";
+import { foreverTypedefs } from "./schema/services/forever/forever.typedefs.js";
+import foreverResolvers from "./schema/services/forever/forever.resolvers.js";
 import { config } from "./config/index.js";
 import { initDb } from "./db/index.js";
 import { runMigrations } from "./db/migrate.js";
@@ -156,8 +158,9 @@ function getClientIp(req: express.Request): string | undefined {
 type GraphQLContext = BaseContext & { isBot: boolean; source: "companion" | "website" | "bot" };
 
 const server = new ApolloServer<GraphQLContext>({
-  typeDefs: characterTypedefs,
-  resolvers: characterResolvers,
+  // Forever is its own module; keep this list in step with APP_SCHEMA in codegen.ts.
+  typeDefs: [characterTypedefs, foreverTypedefs],
+  resolvers: [characterResolvers, foreverResolvers],
   validationRules: [maxQueryDepth(8), maxFieldCount(120)],
   introspection: process.env.NODE_ENV !== "production",
   plugins: [

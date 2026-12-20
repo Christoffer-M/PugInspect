@@ -1,0 +1,292 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  DEFAULT_FOREVER_RULES,
+  deriveReadiness,
+  foreverArmoryUrl,
+  mapAvatarUrl,
+  mapForeverBuild,
+  mapForeverCharacter,
+  mapForeverGear,
+  mapForeverProfessions,
+  mapForeverRaids,
+  mapForeverStats,
+  type ForeverRules,
+} from "./forever.mapper.js";
+import type { ForeverBundle, ForeverEquipment, ForeverEquippedItem } from "./model.js";
+
+const fixture = <T>(name: string): T =>
+  JSON.parse(readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8")) as T;
+
+const bundle = (): ForeverBundle => ({
+  profile: fixture("character-profile.json"),
+  equipment: fixture("equipment.json"),
+  media: fixture("character-media.json"),
+  statistics: fixture("statistics.json"),
+  achievement_statistics: fixture("achievements-statistics.json"),
+  specializations: fixture("specializations.json"),
+  professions: fixture("professions.json"),
+  quests: fixture("quests-completed.json"),
+  fetchedAt: 1_797_000_000,
+});
+
+const RULES: ForeverRules = {
+  maxLevel: 60,
+  professionCap: 300,
+  enchantableSlots: ["HEAD", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET", "MAIN_HAND", "OFF_HAND", "RANGED"],
+  raids: [
+    {
+      slug: "onyxias-lair",
+      name: "Onyxia's Lair",
+      bosses: [{ name: "Onyxia", statisticId: 1098 }],
+      attunementQuestIds: [],
+    },
+  ],
+  targetRaid: "onyxias-lair",
+  caps: [],
+};
+
+describe("mapForeverCharacter (live sample)", () => {
+  const character = mapForeverCharacter(bundle(), { region: "eu", slug: "garretz-garretz" }, RULES);
+
+  it("maps identity without a realm, item level or active_spec", () => {
+    expect(character).toMatchObject({
+      slug: "garretz-garretz",
+      name: "Garretz",
+      surname: "Garretz",
+      region: "eu",
+      level: 60,
+      class: "Warrior",
+      race: "High Order Skyborne",
+      faction: "Alliance",
+      guild: "Dragonslayers",
+      ruleset: "Normal",
+      fetchedAt: 1_797_000_000,
+    });
+    expect(character.avatarUrl).toBe(
+      "https://render.worldofwarcraft.com/forever-eu/character/6945/189/6314173-avatar.jpg"
+    );
+  });
+
+  it("links the region's armory page", () => {
+    expect(character.armoryUrl).toBe(
+      "https://worldofwarcraft.blizzard.com/en-gb/forever/eu/armory/character/garretz-garretz"
+    );
+  });
+
+  it("measures readiness against the target raid", () => {
+    expect(character.readiness.targetRaid).toBe("Onyxia's Lair");
+    expect(character.readiness.levelCap).toBe(60);
+  });
+
+  it("ships with the generated config", () => {
+    expect(DEFAULT_FOREVER_RULES.raids.some((r) => r.slug === DEFAULT_FOREVER_RULES.targetRaid)).toBe(true);
+    expect(DEFAULT_FOREVER_RULES.enchantableSlots).toContain("BACK");
+  });
+
+  it("leaves a section null when its endpoint is missing, and still judges the rest", () => {
+    const { equipment: _e, specializations: _s, ...rest } = bundle();
+    const partial = mapForeverCharacter(rest as ForeverBundle, { region: "eu", slug: "garretz-garretz" }, RULES);
+    expect(partial.gear).toBeNull();
+    expect(partial.build).toBeNull();
+    expect(partial.readiness.checks).toEqual([]);
+    expect(partial.professions).not.toBeNull();
+  });
+});
+
+describe("mapForeverBuild", () => {
+  it("takes the spec from the active group's highest-points tree", () => {
+    // Active group is 4 / 15 / 32; the inactive one is 33 / 17 / 1 (Arms).
+    expect(mapForeverBuild(fixture("specializations.json"))).toEqual({
+      spec: "Protection",
+      trees: [
+        { name: "Arms", points: 4 },
+        { name: "Fury", points: 15 },
+        { name: "Protection", points: 32 },
+      ],
+      totalPoints: 51,
+    });
+  });
+
+  it("has no spec when no points are spent", () => {
+    const build = mapForeverBuild({
+      specialization_groups: [
+        { is_active: true, specializations: [{ specialization: { id: 1, name: "Arms" }, spent_points: 0 }] },
+      ],
+    });
+    expect(build?.spec).toBeNull();
+  });
+
+  it("is null without specialization groups", () => {
+    expect(mapForeverBuild({})).toBeNull();
+  });
+});
+
+describe("mapForeverGear", () => {
+  const gear = mapForeverGear(fixture("equipment.json"), RULES.enchantableSlots);
+
+  it("lists gear slots in paper-doll order, without the shirt", () => {
+    expect(gear.items.map((i) => i.slot)).toEqual(["HEAD", "SHOULDER", "LEGS", "FEET", "MAIN_HAND"]);
+    expect(gear.filledSlots).toBe(5);
+  });
+
+  it("strips the 'Enchanted: ' prefix and counts enchanted slots", () => {
+    const feet = gear.items.find((i) => i.slot === "FEET");
+    expect(feet).toMatchObject({ enchant: "Agility +7", enchantId: 1887, enchantable: true, quality: "RARE" });
+    expect(gear.items.find((i) => i.slot === "HEAD")?.enchant).toBeNull();
+    expect(gear.enchantableSlots).toBe(5);
+    expect(gear.enchantedSlots).toBe(2);
+  });
+
+  it("counts tier pieces from the equipped items", () => {
+    expect(gear.tierSets).toEqual([{ name: "Battlegear of Valor", equippedCount: 1 }]);
+  });
+
+  const item = (slot: string, cls: number, sub: number, extra: Partial<ForeverEquippedItem> = {}): ForeverEquippedItem => ({
+    item: { id: 1 },
+    slot: { type: slot, name: slot },
+    name: slot,
+    quality: { type: "RARE", name: "Rare" },
+    media: { key: { href: "https://eu.api.blizzard.com/data/wow/media/item/1" }, id: 1 },
+    item_class: { id: cls, name: "" },
+    item_subclass: { id: sub, name: "" },
+    ...extra,
+  });
+  const only = (it: ForeverEquippedItem) =>
+    mapForeverGear({ equipped_items: [it] } satisfies ForeverEquipment, RULES.enchantableSlots).items[0]!;
+
+  it("expects a scope only on a bow, gun or crossbow", () => {
+    expect(only(item("RANGED", 2, 2)).enchantable).toBe(true); // bow
+    expect(only(item("RANGED", 2, 19)).enchantable).toBe(false); // wand
+    expect(only(item("RANGED", 2, 16)).enchantable).toBe(false); // thrown
+    expect(only(item("RANGED", 4, 7)).enchantable).toBe(false); // libram
+  });
+
+  it("expects an off-hand enchant only on a shield or a weapon", () => {
+    expect(only(item("OFF_HAND", 4, 6)).enchantable).toBe(true); // shield
+    expect(only(item("OFF_HAND", 2, 7)).enchantable).toBe(true); // sword
+    expect(only(item("OFF_HAND", 4, 0)).enchantable).toBe(false); // held in off hand
+  });
+
+  it("ignores temporary enchants (oils, poisons)", () => {
+    const oiled = item("MAIN_HAND", 2, 7, {
+      enchantments: [{ display_string: "Brilliant Wizard Oil", enchantment_slot: { id: 1, type: "TEMPORARY" } }],
+    });
+    expect(only(oiled).enchant).toBeNull();
+  });
+
+  it("does not expect an off hand next to a two-hander", () => {
+    const twoHander = item("MAIN_HAND", 2, 8, { inventory_type: { type: "TWOHWEAPON", name: "Two-Hand" } });
+    expect(mapForeverGear({ equipped_items: [twoHander] }, RULES.enchantableSlots).totalSlots).toBe(16);
+    expect(mapForeverGear({ equipped_items: [] }, RULES.enchantableSlots).totalSlots).toBe(17);
+  });
+});
+
+describe("mapForeverProfessions", () => {
+  it("calls 300 capped, not the trained rank's max", () => {
+    expect(mapForeverProfessions(fixture("professions.json"), 300).filter((p) => !p.secondary)).toEqual([
+      { name: "Mining", skill: 300, rankCap: 300, capped: true, secondary: false },
+      { name: "Blacksmithing", skill: 204, rankCap: 225, capped: false, secondary: false },
+    ]);
+  });
+
+  it("marks cooking, fishing and first aid as secondary", () => {
+    const secondary = mapForeverProfessions(fixture("professions.json"), 300).filter((p) => p.secondary);
+    expect(secondary.length).toBeGreaterThan(0);
+  });
+});
+
+describe("mapForeverRaids", () => {
+  it("reads boss kills from the achievement statistics", () => {
+    expect(mapForeverRaids(fixture("achievements-statistics.json"), RULES.raids)).toEqual([
+      { slug: "onyxias-lair", name: "Onyxia's Lair", bosses: [{ name: "Onyxia", kills: 1 }], killedBosses: 1 },
+    ]);
+  });
+
+  it("reads an unlisted boss as zero kills", () => {
+    const [raid] = mapForeverRaids({ categories: [] }, RULES.raids);
+    expect(raid).toMatchObject({ killedBosses: 0, bosses: [{ name: "Onyxia", kills: 0 }] });
+  });
+});
+
+describe("mapForeverStats", () => {
+  it("reads hit percentages and effective defense", () => {
+    expect(mapForeverStats(fixture("statistics.json"))).toEqual({
+      meleeHit: 0.8,
+      rangedHit: 0.8,
+      spellHit: 0.8,
+      defense: 364,
+    });
+  });
+});
+
+describe("mapAvatarUrl", () => {
+  it("is null when character-media has not rendered yet", () => {
+    expect(mapAvatarUrl(undefined)).toBeNull();
+    expect(mapAvatarUrl({ assets: [] })).toBeNull();
+  });
+});
+
+describe("foreverArmoryUrl", () => {
+  it("uses each region's locale", () => {
+    expect(foreverArmoryUrl("us", "a-b")).toBe("https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/a-b");
+  });
+});
+
+describe("deriveReadiness", () => {
+  const gear = mapForeverGear(fixture("equipment.json"), RULES.enchantableSlots);
+  const stats = mapForeverStats(fixture("statistics.json"));
+
+  it("reports bare enchantable slots as gaps", () => {
+    const r = deriveReadiness({ className: "Warrior", spec: "Protection", gear, stats, quests: null }, RULES);
+    expect(r.checks).toEqual([
+      {
+        kind: "ENCHANTS",
+        label: "Enchants",
+        passed: false,
+        value: "2",
+        target: "/ 5 slots",
+        gaps: 3,
+        missing: ["HEAD", "LEGS", "MAIN_HAND"],
+      },
+    ]);
+    expect(r.gaps).toBe(3);
+  });
+
+  it("shows no cap or attunement tile while their config is empty", () => {
+    const r = deriveReadiness({ className: "Warrior", spec: "Protection", gear, stats, quests: fixture("quests-completed.json") }, RULES);
+    expect(r.checks.map((c) => c.kind)).toEqual(["ENCHANTS"]);
+  });
+
+  it("checks a configured cap for the class and spec only", () => {
+    const rules: ForeverRules = {
+      ...RULES,
+      caps: [
+        { class: "Warrior", spec: "Protection", stat: "defense", target: 440 },
+        { class: "Warrior", stat: "melee_hit", target: 6 },
+        { class: "Rogue", stat: "melee_hit", target: 9 },
+      ],
+    };
+    const r = deriveReadiness({ className: "Warrior", spec: "Protection", gear: null, stats, quests: null }, rules);
+    expect(r.checks).toEqual([
+      { kind: "CAP", label: "Defense", passed: false, value: "364", target: "/ 440", gaps: 1, missing: ["defense"] },
+      { kind: "CAP", label: "Melee hit", passed: false, value: "0.8%", target: "/ 6% cap", gaps: 1, missing: ["melee_hit"] },
+    ]);
+    const fury = deriveReadiness({ className: "Warrior", spec: "Fury", gear: null, stats, quests: null }, rules);
+    expect(fury.checks.map((c) => c.label)).toEqual(["Melee hit"]);
+  });
+
+  it("checks attunement against completed quests when quest ids are configured", () => {
+    const rules: ForeverRules = {
+      ...RULES,
+      raids: [{ ...RULES.raids[0]!, attunementQuestIds: [6502, 6602] }],
+    };
+    // The sample has 6502 Drakefire Amulet.
+    const done = deriveReadiness({ className: "Warrior", spec: null, gear: null, stats: null, quests: fixture("quests-completed.json") }, rules);
+    expect(done.checks).toEqual([
+      { kind: "ATTUNEMENT", label: "Attunement", passed: true, value: "Done", target: "Onyxia's Lair", gaps: 0, missing: [] },
+    ]);
+    const notDone = deriveReadiness({ className: "Warrior", spec: null, gear: null, stats: null, quests: { quests: [] } }, rules);
+    expect(notDone.gaps).toBe(1);
+  });
+});

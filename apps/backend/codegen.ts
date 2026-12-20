@@ -32,6 +32,12 @@ async function getAccessToken(): Promise<string> {
   return data.access_token;
 }
 
+/** Every typedefs file the server mounts (see src/index.ts). */
+const APP_SCHEMA = [
+  "./src/schema/character/character.typedefs.ts",
+  "./src/schema/services/forever/forever.typedefs.ts",
+];
+
 const config: Promise<CodegenConfig> = getAccessToken().then((token) => ({
   overwrite: true,
   config: {
@@ -62,11 +68,11 @@ const config: Promise<CodegenConfig> = getAccessToken().then((token) => ({
       },
     },
     "../../packages/graphql-types/src/index.ts": {
-      schema: "./src/schema/character/character.typedefs.ts",
+      schema: APP_SCHEMA,
       plugins: ["typescript", "typescript-operations"],
     },
     "../../packages/graphql-types/src/schema.graphql": {
-      schema: "./src/schema/character/character.typedefs.ts",
+      schema: APP_SCHEMA,
       plugins: ["schema-ast"],
       config: { includeDirectives: true },
     },

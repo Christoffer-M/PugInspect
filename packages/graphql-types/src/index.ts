@@ -239,6 +239,153 @@ export type Encounter = {
   name: Scalars['String']['output'];
 };
 
+export type ForeverBuild = {
+  __typename?: 'ForeverBuild';
+  /** The talent tree with the most points in the active group; null with no points spent. */
+  spec?: Maybe<Scalars['String']['output']>;
+  totalPoints: Scalars['Int']['output'];
+  trees: Array<ForeverTalentTree>;
+};
+
+export type ForeverCharacter = {
+  __typename?: 'ForeverCharacter';
+  /**
+   * Blizzard's Forever armory page. Only valid for a character the API found:
+   * an unknown name gives a 500 page there, not a 404.
+   */
+  armoryUrl: Scalars['String']['output'];
+  /** Null until Blizzard renders it (can take hours after a character first appears). */
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  /** Null when the endpoint failed and nothing was cached. */
+  build?: Maybe<ForeverBuild>;
+  class?: Maybe<Scalars['String']['output']>;
+  faction?: Maybe<Scalars['String']['output']>;
+  /** Unix seconds of the profile snapshot. */
+  fetchedAt: Scalars['Int']['output'];
+  gear?: Maybe<ForeverGear>;
+  guild?: Maybe<Scalars['String']['output']>;
+  level: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  professions?: Maybe<Array<ForeverProfession>>;
+  race?: Maybe<Scalars['String']['output']>;
+  raids?: Maybe<Array<ForeverRaid>>;
+  readiness: ForeverReadiness;
+  region: Scalars['String']['output'];
+  /** PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region. */
+  ruleset?: Maybe<Scalars['String']['output']>;
+  /** Lowercase `first-surname`, the URL and API key. */
+  slug: Scalars['String']['output'];
+  stats?: Maybe<ForeverStats>;
+  surname: Scalars['String']['output'];
+};
+
+export type ForeverCheck = {
+  __typename?: 'ForeverCheck';
+  /** How many gaps this check contributes to the verdict. */
+  gaps: Scalars['Int']['output'];
+  kind: ForeverCheckKind;
+  label: Scalars['String']['output'];
+  /** What is missing, e.g. the bare slots' tokens for ENCHANTS. */
+  missing: Array<Scalars['String']['output']>;
+  passed: Scalars['Boolean']['output'];
+  /** What it is measured against, e.g. "/ 10 slots" or "/ 9% cap". */
+  target: Scalars['String']['output'];
+  /** What the character has, e.g. "8" or "8.0%". */
+  value: Scalars['String']['output'];
+};
+
+export type ForeverCheckKind =
+  | 'ATTUNEMENT'
+  | 'CAP'
+  | 'ENCHANTS';
+
+export type ForeverGear = {
+  __typename?: 'ForeverGear';
+  /** Equipped items the enchant check expects an enchant on. */
+  enchantableSlots: Scalars['Int']['output'];
+  enchantedSlots: Scalars['Int']['output'];
+  /** Equipped slots, shirt and tabard excluded. */
+  filledSlots: Scalars['Int']['output'];
+  items: Array<ForeverGearItem>;
+  tierSets: Array<ForeverTierSet>;
+  /** Slots that can hold an item: one fewer with a two-hander in the main hand. */
+  totalSlots: Scalars['Int']['output'];
+};
+
+export type ForeverGearItem = {
+  __typename?: 'ForeverGearItem';
+  /** The enchant as Blizzard words it, without the "Enchanted: " prefix. */
+  enchant?: Maybe<Scalars['String']['output']>;
+  enchantId?: Maybe<Scalars['Int']['output']>;
+  /** Whether the enchant check expects an enchant in this slot. */
+  enchantable: Scalars['Boolean']['output'];
+  iconUrl?: Maybe<Scalars['String']['output']>;
+  itemId: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  /** Blizzard quality token: RARE, EPIC, … */
+  quality: Scalars['String']['output'];
+  /** Blizzard slot token: HEAD, BACK, MAIN_HAND, … */
+  slot: Scalars['String']['output'];
+};
+
+export type ForeverProfession = {
+  __typename?: 'ForeverProfession';
+  /** At the game's profession cap (300). */
+  capped: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  /** Cap of the rank the character has trained (e.g. 225), not the game's cap. */
+  rankCap: Scalars['Int']['output'];
+  secondary: Scalars['Boolean']['output'];
+  skill: Scalars['Int']['output'];
+};
+
+export type ForeverRaid = {
+  __typename?: 'ForeverRaid';
+  bosses: Array<ForeverRaidBoss>;
+  killedBosses: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  slug: Scalars['String']['output'];
+};
+
+export type ForeverRaidBoss = {
+  __typename?: 'ForeverRaidBoss';
+  kills: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type ForeverReadiness = {
+  __typename?: 'ForeverReadiness';
+  /** Only checks that can fail and have data: no tile that is green for everyone. */
+  checks: Array<ForeverCheck>;
+  /** Sum of the checks' gaps. */
+  gaps: Scalars['Int']['output'];
+  /** The game's level cap; below it the checks are early. */
+  levelCap: Scalars['Int']['output'];
+  /** The raid the checks are measured against. */
+  targetRaid: Scalars['String']['output'];
+};
+
+/** Hit and defence as Blizzard reports them, talents included. */
+export type ForeverStats = {
+  __typename?: 'ForeverStats';
+  defense?: Maybe<Scalars['Int']['output']>;
+  meleeHit?: Maybe<Scalars['Float']['output']>;
+  rangedHit?: Maybe<Scalars['Float']['output']>;
+  spellHit?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ForeverTalentTree = {
+  __typename?: 'ForeverTalentTree';
+  name: Scalars['String']['output'];
+  points: Scalars['Int']['output'];
+};
+
+export type ForeverTierSet = {
+  __typename?: 'ForeverTierSet';
+  equippedCount: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
 export type Gear = {
   __typename?: 'Gear';
   /** Equipped item level computed from the equipment snapshot — always consistent with items, unlike the profile's equipped_item_level which lags */
@@ -422,6 +569,13 @@ export type Query = {
    * cannot publish install data.
    */
   companionTelemetry: CompanionTelemetry;
+  /**
+   * A Forever character by region and `first-surname` (any case; a space works
+   * as the separator too). Null when Blizzard has no public profile: the
+   * character is below level 10 or has never logged out, or the player turned
+   * off Battle.net's "Community Sites and Apps" privacy setting.
+   */
+  foreverCharacter?: Maybe<ForeverCharacter>;
   mythicPlusSpecStats?: Maybe<MythicPlusSpecStats>;
   roster?: Maybe<Roster>;
   rosterCharacters: Array<RosterEntry>;
@@ -452,6 +606,12 @@ export type QueryCharacterSuggestionsArgs = {
 
 export type QueryCompanionTelemetryArgs = {
   token: Scalars['String']['input'];
+};
+
+
+export type QueryForeverCharacterArgs = {
+  name: Scalars['String']['input'];
+  region: Scalars['String']['input'];
 };
 
 

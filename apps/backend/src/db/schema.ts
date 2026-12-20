@@ -318,6 +318,50 @@ export const characterDirectory = pgTable(
 export type NewCharacterDirectoryEntry = typeof characterDirectory.$inferInsert;
 
 // ---------------------------------------------------------------------------
+// forever_characters / forever_snapshots
+// WoW: Forever (Classic+) characters. A separate game with realmless
+// characters, so deliberately NOT `characters`: the directory, sitemap,
+// suggestions, crawler and /stats read that table, and none of them may ever
+// see a Forever row. `name` is the lowercase `first-surname` slug the API
+// keys on, unique per region.
+// ---------------------------------------------------------------------------
+export const foreverCharacters = pgTable(
+  "forever_characters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    region: varchar("region", { length: 2 }).notNull(),
+    name: varchar("name", { length: 100 }).notNull(),
+    surname: varchar("surname", { length: 50 }),
+    ruleset: varchar("ruleset", { length: 50 }),
+    class: varchar("class", { length: 50 }),
+    level: integer("level"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("forever_characters_region_name_unique").on(t.region, t.name)]
+);
+
+export type ForeverCharacterRow = typeof foreverCharacters.$inferSelect;
+
+/** One row per (character, endpoint), upserted. Raw responses, as fetched
+ *  (equipment enriched with icon URLs), so a mapper change needs no refetch. */
+export const foreverSnapshots = pgTable(
+  "forever_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => foreverCharacters.id, { onDelete: "cascade" }),
+    /** ForeverSnapshotKind: profile, equipment, media, statistics, … */
+    kind: varchar("kind", { length: 32 }).notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    rawData: jsonb("raw_data").$type<unknown>().notNull(),
+  },
+  (t) => [uniqueIndex("forever_snapshots_character_kind_unique").on(t.characterId, t.kind)]
+);
+
+// ---------------------------------------------------------------------------
 // Relations (used by Drizzle's relational query API)
 // ---------------------------------------------------------------------------
 export const charactersRelations = relations(characters, ({ many }) => ({
