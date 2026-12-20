@@ -6,10 +6,14 @@
  *   - Blizzard item-set index → new tier-set id blocks (contiguous runs of 13)
  *   - Raidbots talent trees  → hero talent subtree ids (heroTalents.ts)
  *   - Blizzard realm index   → realm name → slug, all regions/locales (realmSlugs.ts)
+ *   - WoW: Forever           → foreverConfig.ts, hand-maintained only (no fetch)
  *
  * Run with `pnpm season:update` (needs apps/backend/.env for WCL + Blizzard
  * credentials), then review the diff. Hand-maintained inputs live in
  * scripts/season-config.mts.
+ *
+ * `--forever-only` writes just foreverConfig.ts and needs no credentials or
+ * network: every Forever input is hand-maintained.
  */
 import { readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -20,6 +24,12 @@ import {
   ENCHANTABLE_SLOTS,
   RAID_DISPLAY_OVERRIDES,
   TIER_SEED,
+  FOREVER_MAX_LEVEL,
+  FOREVER_PROFESSION_CAP,
+  FOREVER_ENCHANTABLE_SLOTS,
+  FOREVER_RAIDS,
+  FOREVER_TARGET_RAID,
+  FOREVER_CAPS,
 } from "./season-config.mts";
 
 // Shared with the runtime so the lookup keys can never drift from the table's.
@@ -446,7 +456,97 @@ function matchWclZone(
 const now = Date.now();
 const started = (r: { starts: { us: string } }) => Date.parse(r.starts.us) <= now;
 
+/** Checks the hand-maintained Forever inputs and renders the backend's
+ *  foreverConfig.ts. Throws on a config that cannot work (unknown target
+ *  raid, duplicate statistic ids); exported for the test. */
+export function renderForeverConfig(input: {
+  maxLevel: number;
+  professionCap: number;
+  enchantableSlots: string[];
+  raids: typeof FOREVER_RAIDS;
+  targetRaid: string;
+  caps: typeof FOREVER_CAPS;
+}): string {
+  const slugs = new Set<string>();
+  const statisticIds = new Set<number>();
+  for (const raid of input.raids) {
+    if (slugs.has(raid.slug)) throw new Error(`FOREVER_RAIDS: duplicate slug ${raid.slug}`);
+    slugs.add(raid.slug);
+    if (raid.bosses.length === 0) throw new Error(`FOREVER_RAIDS: ${raid.slug} has no bosses`);
+    for (const boss of raid.bosses) {
+      // One statistic credited to two bosses would double-count a kill.
+      if (statisticIds.has(boss.statisticId)) {
+        throw new Error(`FOREVER_RAIDS: statistic ${boss.statisticId} is used twice`);
+      }
+      statisticIds.add(boss.statisticId);
+    }
+  }
+  if (!slugs.has(input.targetRaid)) {
+    throw new Error(`FOREVER_TARGET_RAID "${input.targetRaid}" is not a FOREVER_RAIDS slug`);
+  }
+  const target = input.raids.find((r) => r.slug === input.targetRaid)!;
+  if (target.attunementQuestIds.length === 0) {
+    warnings.push(`Forever: no attunement quest ids for the target raid ${input.targetRaid} — the attunement check is off`);
+  }
+  if (input.caps.length === 0) warnings.push("Forever: FOREVER_CAPS is empty — the hit/defence cap check is off");
+
+  const stringify = (v: unknown) => JSON.stringify(v, null, 2);
+  return `// GENERATED FILE — do not edit by hand.
+// Regenerate with \`pnpm season:update\` (or \`--forever-only\`) from the
+// FOREVER_* inputs in scripts/season-config.mts, then review the diff.
+// SEASON-CONFIG: WoW: Forever readiness rules (enchant slots, raids, caps).
+
+export type ForeverRaidConfig = {
+  slug: string;
+  name: string;
+  bosses: { name: string; statisticId: number }[];
+  /** Any one of these quest ids completes the attunement. Empty = no check. */
+  attunementQuestIds: number[];
+};
+
+export type ForeverCapConfig = {
+  class: string;
+  spec?: string;
+  stat: "melee_hit" | "ranged_hit" | "spell_hit" | "defense";
+  target: number;
+};
+
+export const FOREVER_MAX_LEVEL = ${input.maxLevel};
+
+export const FOREVER_PROFESSION_CAP = ${input.professionCap};
+
+export const FOREVER_ENCHANTABLE_SLOTS: string[] = ${stringify(input.enchantableSlots)};
+
+export const FOREVER_RAIDS: ForeverRaidConfig[] = ${stringify(input.raids)};
+
+export const FOREVER_TARGET_RAID = ${stringify(input.targetRaid)};
+
+export const FOREVER_CAPS: ForeverCapConfig[] = ${stringify(input.caps)};
+`;
+}
+
+function writeForeverConfig() {
+  const path = resolve(root, "apps/backend/src/generated/foreverConfig.ts");
+  writeFileSync(
+    path,
+    renderForeverConfig({
+      maxLevel: FOREVER_MAX_LEVEL,
+      professionCap: FOREVER_PROFESSION_CAP,
+      enchantableSlots: FOREVER_ENCHANTABLE_SLOTS,
+      raids: FOREVER_RAIDS,
+      targetRaid: FOREVER_TARGET_RAID,
+      caps: FOREVER_CAPS,
+    })
+  );
+  console.log(`Wrote ${path}`);
+}
+
 async function main() {
+  if (process.argv.includes("--forever-only")) {
+    writeForeverConfig();
+    for (const w of new Set(warnings)) console.warn(`WARNING: ${w}`);
+    return;
+  }
   const current = EXPANSIONS[0]!;
   const [mplus, previousMplus, wclZones, journalRaids, itemSetIds, heroTalents, { slugs: realmSlugs, names: realmNames }, ...raidData] = await Promise.all([
     getJson(`https://raider.io/api/v1/mythic-plus/static-data?expansion_id=${current.rioId}`),
@@ -805,6 +905,7 @@ export const REALM_NAMES: Record<string, Record<string, string>> = ${stringify(r
   writeFileSync(frontendPath, frontend);
   writeFileSync(backendPath, backend);
   writeFileSync(heroTalentsPath, heroTalentsFile);
+  writeForeverConfig();
 
   console.log(`Wrote ${companionPath}`);
   console.log(`Wrote ${frontendPath}`);
