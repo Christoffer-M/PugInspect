@@ -2,7 +2,9 @@
 
 Status: proposal, nothing implemented. Written 2026-12-02, revised 2026-12-19
 after a review against the code and post-launch community API reports. Step 0
-was verified against the live API on 2026-12-19.
+was verified against the live API on 2026-12-19. Revised 2026-12-20: Forever
+is a **separate backend module with its own tables**, not a reserved realm
+inside the retail data path (see "Architecture").
 Screens: [PugInspect Forever canvas](https://claude.ai/artifact/Bte2ptArjxeLhLtPgyGYZd)
 (private; names, items and numbers on it are placeholder).
 
@@ -22,7 +24,7 @@ What that means for an applicant-vetting tool:
 | Raider.IO recent runs + score colour | no |
 | WarcraftLogs parses | **unverified** — WCL may or may not have a Forever partition |
 | Enchants / sockets / tier sets | different rules at level 60 |
-| Character directory, autocomplete, sitemap | **must be kept out** — see "Keeping Forever out of retail surfaces" |
+| Character directory, autocomplete, sitemap | not for Forever — and with its own tables, nothing reaches the retail ones |
 
 The two numbers the whole retail product leads with — M+ score and parse
 percentile — are gone. So this is not a port of the character page with fields
@@ -161,21 +163,22 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
 
 ### What this changes in the plan
 
-- **The raids panel cannot use the retail progression path.**
-  `fetchForeverProgression` should read `achievements/statistics` boss kills,
-  with a Forever table mapping statistic ids to raid bosses, instead of
-  `/encounters/raids`. Until we know which statistics Forever's own raids
-  use, the panel can only show the Classic raids (Onyxia confirmed). Ship
-  phase 1 with that, or leave raids out, rather than show an empty
-  progression box. Do **not** treat an empty `/encounters/raids` as "not
-  found".
-- **No item level anywhere.** The "gear data path, reused end to end" below
-  is wrong as written: `gear.mapper.ts` reads `it.level.value`
-  unconditionally (item rows and `computeEquippedItemLevel`), and
-  `blizzard.mapper.ts` / `persistence.ts` read `equipped_item_level`. Forever
-  gear needs `level` to be optional and an item row that shows quality, not
-  item level, which the canvas already leads with. The directory and
-  `itemLevel` columns get `null`.
+- **The raids panel cannot use the retail progression path.** Forever's
+  raid kills come from `achievements/statistics` boss kills, with a Forever
+  table mapping statistic ids to raid bosses, not from `/encounters/raids`.
+  Until we know which statistics Forever's own raids use, the panel can only
+  show the Classic raids (Onyxia confirmed). Ship phase 1 with that, or leave
+  raids out, rather than show an empty progression box.
+- **No item level anywhere.** The retail gear path is built on item level
+  (`gear.mapper.ts` reads `it.level.value` for every row and for
+  `computeEquippedItemLevel`; the profile mapper and persistence read
+  `equipped_item_level`). Forever gets its own gear mapper whose item row
+  leads with quality and enchant state, as the canvas does.
+- **Together these settled the architecture.** With no realm, no item level,
+  no `active_spec`, an empty raids endpoint and no M+, Raider.IO or (yet) WCL,
+  the retail profile mapper, progression service, gear mapper and
+  Raider.IO/WCL paths would each need a Forever branch. What is actually
+  shared is plumbing, not data. See "Architecture".
 - **Caps are free:** no per-item summing, and no hit/defence math beyond the
   cap table.
 - **Enchant check:** decide whether armor kits and reputation shoulder
@@ -268,110 +271,97 @@ retail site" link. People play both; the switch says which game you are looking
 at and moves you between them in one click. It is the first thing in the header
 on every Forever page, and the retail header needs the mirror of it.
 
-**Storage stays on the existing key.** Characters are keyed
-`(region, realm, name)` through the DB unique index, the directory table,
-roster JSON and every cache key. Forever has no realm, so the reserved slug
-`forever` goes in that column: no migration, no new column, no second code
-path through persistence. (No retail realm slug is `forever` today —
-`generated/realmSlugs.ts` has none.)
+## Architecture: a separate module, shared plumbing
 
-The game version is explicit at the API boundary (`game: Game = RETAIL |
-FOREVER` on `Query.character` and friends) and a sentinel in storage. The API
-derives the realm from the game, never the other way round:
+Forever is its own backend module with its own tables, GraphQL types and
+frontend routes. It shares the app and the plumbing, not the retail data
+path.
 
-- `game: FOREVER` takes no realm argument; the resolver fills in `forever`.
-- `game: RETAIL` with `realm: "forever"` is rejected as an unknown realm, so a
-  retail URL like `/eu/forever/rhenna-thornvale` cannot reach Forever data
-  through the retail page.
+The first version of this doc stored Forever characters under a reserved
+realm slug `forever` in the retail `characters` table, to avoid a migration.
+That turned out to cost more than it saved: every retail surface that lists
+or looks up characters (the directory and autocomplete, the sitemap,
+suggestions, the crawler, roster JSON, the SEO character page and og card)
+needed a guard against the slug, and every future one would too. The
+guards were written (PR #156, about 340 lines over 13 files) and then
+dropped in favour of this.
 
-## Keeping Forever out of retail surfaces
+**Shared (no Forever knowledge inside):**
 
-The sentinel only stays invisible if everything that lists characters skips
-it. Three places list characters, and **none of them is fed only by the M+
-crawl**:
+- the Blizzard OAuth token (`BlizzardService.getToken`) and the upstream
+  timeout
+- `dedupeInFlight`, `markCache` / `markStale` and the stale-snapshot
+  fallback pattern
+- item icon lookup: `resolveItemIcons` takes the static namespace as a
+  parameter instead of hard-coding `static-{region}`, and the icon cache
+  keys on namespace + item id
+- the expired-snapshot purge (#134) covers the Forever snapshot table too
+- `@repo/ui`, the page chassis and atmospheric background, `Page`,
+  `SectionTitle`, search history, the header (with the Retail / Forever
+  switch)
 
-| Surface | Fed by | What to do |
-| --- | --- | --- |
-| Directory → autocomplete | the leaderboard crawl **and every Blizzard profile lookup** (`persistence.ts` `persistBlizzardProfile` calls `upsertDirectory`) | skip `upsertDirectory` when `isForever(realm)` |
-| Sitemap | every row in `characters`, filtered by `isKnownRealm` (`persistence.ts` `getSitemapCharacters`) | `isKnownRealm` must stay **false** for `forever`; add an explicit `!isForever` filter too, so the intent survives a later change to `isKnownRealm` |
-| Character suggestions | `searchDirectory`, plus realm prefix matching | covered by the directory fix; `realmSlugsStartingWith` never returns `forever` since it is not in `REALM_SLUGS` |
+**Forever's own:**
 
-Add a test per row: look up a Forever character, then assert it is absent from
-the directory, the sitemap output and suggestions.
+- **Tables.** `forever_characters` keyed `(region, name)` (`name` =
+  lowercase `first-surname` slug), with `surname`, `ruleset`, class, level,
+  `updated_at`; and `forever_snapshots` keyed `(character_id, kind)`
+  holding raw JSON per endpoint (`profile`, `equipment`, `media`,
+  `statistics`, `achievement_statistics`, `specializations`,
+  `professions`, `quests`) with `fetched_at` / `expires_at`. One migration.
+  No retail table gains a row or a column.
+- **Service.** `apps/backend/src/schema/services/forever/` —
+  `ForeverService` with its own URL/namespace helpers
+  (`/profile/wow/character/{first}-{surname}`,
+  `profile-forever-{region}`), fetching the endpoints above in one
+  `Promise.allSettled`, a 404 cache like retail's, and the stale fallback.
+  Types are written from the samples in `forever-api-samples/`.
+- **Mappers.** Profile (no realm, no `active_spec`: the spec is the
+  highest-points tree in the active specialization group), gear (no item
+  level; enchant state per slot), build (per-tree points), professions
+  (capped = `skill_points === 300`), raid kills from boss-kill statistics,
+  and `readiness { gaps, checks }` derived server-side.
+- **GraphQL.** `Query.foreverCharacter(region: String!, name: String!):
+  ForeverCharacter` and its own types. No `game` argument on the retail
+  `Query.character`; the retail schema does not change.
+- **Seasonal data.** A Forever section in `scripts/season-config.mts`,
+  `SEASON-CONFIG:` tagged: enchantable slots, raid list and boss statistic
+  ids, the target raid, attunement quest ids, the cap table (hit/defence
+  per class).
+- **Frontend.** `apps/frontend/src/routes/forever.*.tsx` (index, character),
+  a Forever theme override (accent + heading font), `ReadinessPanel`,
+  `CheckTile`, and a Forever gear row that leads with enchant state.
+- **SEO.** If Forever pages get server-rendered meta or an og card, they get
+  their own routes; the retail ones are untouched.
+
+**What this buys:** the retail code path does not change at all, apart from
+the header switch and the two small plumbing changes above (icon namespace
+parameter, purge covering one more table). Nothing needs to be guarded,
+because nothing Forever is ever written where retail reads. Deleting Forever
+later is deleting a folder, a route file and two tables.
+
+**What it costs:** one migration, and a second, smaller set of mappers. The
+gear and profile mappers would have needed Forever branches anyway.
 
 ## The diff
 
-**New** — `apps/frontend/src/routes/forever.*.tsx` (three routes), a Forever
-theme override (accent + heading font), and Forever-shaped components:
-`ReadinessPanel`, `CheckTile`, and a gear item row that leads with enchant
-state instead of item level.
+**New** — the backend module, migration, GraphQL types and frontend routes
+listed under "Forever's own".
 
-**Reused as-is** — the page chassis and atmospheric background, `Page`,
-`SectionTitle` (recoloured by the theme), the gear data path (with `level`
-made optional; Forever items have none, see step 0), search history.
+**Changed in shared code** — `resolveItemIcons` takes a namespace; the purge
+job covers `forever_snapshots`; the header gains the Retail / Forever switch.
 
-**Dropped** — M+ season picker, raid/partition pickers, Raider.IO colour scale,
-spec-meta, the alts panel (no M+ to correlate on), the rankings panel (until
-WCL).
-
-**Backend**
-
-- `helpers.ts`: `isForever(realm)`. `resolveRealm` short-circuits on the
-  reserved slug so the `REALM_SLUGS` fallback never mangles it.
-  `isKnownRealm` is left alone (see above).
-- One shared URL/namespace helper for the **character-scoped** URLs, replacing
-  four hand-built strings: `blizzard.services.ts:118` (profile + media),
-  `:233` (equipment), `achievements.service.ts:70`,
-  `progression.service.ts:71`.
-
-```ts
-export const profileBase = (region: string, realm: string, name: string) =>
-  isForever(realm)
-    ? `https://${region}.api.blizzard.com/profile/wow/character/${name.toLowerCase()}`
-    : `https://${region}.api.blizzard.com/profile/wow/character/${realm}/${name.toLowerCase()}`;
-
-export const ns = (kind: "profile" | "static" | "dynamic", region: string, game: Game) =>
-  `namespace=${kind}-${game === "FOREVER" ? "forever-" : ""}${region}&locale=en_US`;
-```
-
-  Two other namespace sites are **not** character-scoped and take the game,
-  not a realm: item media (`blizzard.services.ts` `resolveItemIcons`, which
-  rewrites the namespace on Blizzard's own href to `static-{region}`) and the
-  M+ season index (`progression.service.ts:115`, which Forever never calls).
-- `blizzard.mapper.ts`: `guild.realm.name` is read unconditionally and Forever
-  guilds have no realm — every guilded Forever character would throw. Make
-  `guild.realm` optional. (`active_spec` being absent is already handled,
-  #155.)
-- `characterProfile.service.ts`: for Forever, Raider.IO and (until proven
-  otherwise) WarcraftLogs resolve to `null`. The existing `*Requested` flags
-  already do this — the Forever query simply doesn't request them.
-- `gear.mapper.ts`, `blizzard.mapper.ts`, `persistence.ts`: Forever has no
-  item level (no `level` on items, no `equipped_item_level` /
-  `average_item_level` on the profile). Make these optional and return `null`
-  for Forever instead of throwing.
-- `progression.service.ts`: **not a flag.** `fetchProfile` fetches the M+
-  season index and both keystone seasons before raids, and treats a raids 404
-  as "character not found". Forever needs its own `fetchForeverProgression`:
-  no season index, same stale-snapshot fallback. It reads boss kills from
-  `achievements/statistics` (`Dungeons & Raids` → `Boss Kills`), because
-  `/encounters/raids` is empty for Forever (step 0). A Forever
-  `SEASON-CONFIG:` table maps statistic ids to raid and boss.
-- New GraphQL fields the readiness panel needs: `talents` (per-tree point
-  totals only — see below), `professions`, and a derived
-  `readiness { gaps, checks }`. Derive the checks server-side so any later
-  roster view and the character page cannot disagree.
-- Forever seasonal data, all `SEASON-CONFIG:` tagged and kept in
-  `scripts/season-config.mts` alongside the retail inputs: enchantable slots
-  (per game), the raid list, the target raid, attunement quest IDs, and the
-  cap table (hit/defence per class).
+**Not reused** — the retail profile, gear and progression mappers;
+`characterProfile.service.ts`; the directory, sitemap and suggestions;
+Raider.IO and WarcraftLogs. Also dropped from the Forever page: M+ season
+picker, raid/partition pickers, Raider.IO colour scale, spec-meta, the alts
+panel, the rankings panel (until WCL).
 
 ## Deliberately not doing
 
 - **Directory, autocomplete, sitemap for Forever.** The crawl that seeds them
   has no Forever equivalent, and a sitemap of only looked-up characters is
   not worth it. Lookups are typed; the "recently viewed" strip is local
-  history. This is a decision to exclude, not an absence — see "Keeping
-  Forever out of retail surfaces" for what enforces it.
+  history. Forever has its own tables, so nothing reaches the retail ones.
 - **WCL parses.** Add the rankings panel the day someone confirms a partition.
 - **Roster Check.** See above — the reuse is in the half that was already
   cheap. Two screens is the whole of phase 1.
@@ -386,18 +376,17 @@ export const ns = (kind: "profile" | "static" | "dynamic", region: string, game:
   `X-Frame-Options: DENY` and the Blizzard armory sends `SAMEORIGIN`, so
   neither can be iframed. URL shape verified in step 0. Link only after our
   own lookup succeeds, because an unknown name gives a 500 page there.
-- **A `game` column.** The reserved realm slug carries it in storage.
 - **Rulesets.** The profile carries one (PvP / Normal / RP); show it as a
   label if it is cheap, never key on it — names are unique per region.
 
 ## Known design debt
 
-The live `WOW_QUALITY_COLORS` (`packages/ui/src/colors.ts`) are hard to read
-on the navy ground: `#0070dd` (rare) is 4.0:1 and `#a335ee` (epic) 3.95:1 on
-`#080e1c`. That clears 3:1 but not the 4.5:1 WCAG AA needs for item names at
-body size. The mockups use lightened `#4aa3ff` (7.3:1) and `#c08bff` (7.7:1).
-This affects the retail pages today too; fix it there first and Forever
-inherits it.
+The live `WOW_QUALITY_COLORS` (`packages/ui/src/colors.ts`) were hard to read
+on the navy ground: `#0070dd` (rare) 4.0:1 and `#a335ee` (epic) 3.95:1 on
+`#080e1c`, below the 4.5:1 WCAG AA needs for item names at body size. PR #157
+changes them to the mockups' `#4aa3ff` (7.3:1) and `#c08bff` (7.7:1); Forever
+inherits that. The M+ rating colours from Raider.IO have the same problem and
+are a separate retail fix.
 
 The canvas matches the phase 1 scope as of 2026-12-19: enchant counts agree
 between the header, the Enchants tile and the gear grid (8 of 10), there is no
@@ -409,9 +398,10 @@ wrong-enchant flag, and there is no Rankings panel.
    verify" list does not block the character page. It only limits the raids
    panel and the MC/BWL attunement checks.
 2. Retail fixes that stand on their own: the quality colours, the
-   `guild.realm` guard.
-3. The isolation work and its tests — before any Forever character can be
-   looked up in production.
-4. The Forever character page: gear + enchants + raids + professions + build
-   summary, with the not-found copy for privacy and level-10.
+   `guild.realm` guard — PR #157.
+3. ~~The isolation work~~ — dropped with the reserved realm (PR #156 closed).
+4. The Forever module and character page: migration, `ForeverService`,
+   mappers, `foreverCharacter` query, `/forever` routes — gear + enchants +
+   raids + professions + build summary, with the not-found copy for privacy
+   and level-10.
 5. The cap table and attunement checks, if people are looking characters up.
