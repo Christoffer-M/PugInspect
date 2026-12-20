@@ -19,7 +19,16 @@ const logger = createLogger({ service: "Blizzard" });
 // are cached; failures stay null in that snapshot and self-heal on next refresh.
 // ponytail: in-memory cache re-warms after restart (≤16 parallel fetches per
 // character); move to a DB table if Blizzard rate limits ever complain.
-const itemIconCache = new Map<number, string>();
+// Keyed by static namespace + item id: Forever (static-forever-{region}) reuses
+// Classic item ids that mean different items in retail.
+const itemIconCache = new Map<string, string>();
+
+/** The fields resolveItemIcons reads and writes; retail and Forever equipment both fit. */
+export type IconResolvableItem = {
+  item: { id: number };
+  media: { key: { href: string } };
+  iconUrl?: string | null;
+};
 
 // With in-flight dedup, a hung fetch would hang every joined caller and pin
 // the map entry until restart — the timeout turns that into a bounded error.
@@ -245,7 +254,7 @@ export class BlizzardService {
       // a slow gear panel is often the icons, not the equipment call. Misses
       // above zero on most requests mean the in-process icon cache is churning.
       await withSpan("blizzard.item_icons", {}, async () => {
-        const iconMisses = await this.resolveItemIcons(data, token, region);
+        const iconMisses = await this.resolveItemIcons(data.equipped_items, token, `static-${region.toLowerCase()}`);
         trace.getActiveSpan()?.setAttribute("app.blizzard.icon_misses", iconMisses);
       });
 
@@ -271,9 +280,12 @@ export class BlizzardService {
 
   /** Sets iconUrl on every equipped item, fetching item media only for cache
    *  misses. Per-item failures are non-fatal. Returns how many items missed the
-   *  process cache, i.e. how many upstream requests this fan-out actually made. */
-  private static async resolveItemIcons(data: BlizzardCharacterEquipment, token: string, region: string): Promise<number> {
-    const misses = data.equipped_items.filter((it) => !itemIconCache.has(it.item.id));
+   *  process cache, i.e. how many upstream requests this fan-out actually made.
+   *  `staticNamespace` is the unversioned static namespace to ask in:
+   *  `static-{region}` for retail, `static-forever-{region}` for Forever. */
+  static async resolveItemIcons(items: IconResolvableItem[], token: string, staticNamespace: string): Promise<number> {
+    const cacheKey = (id: number) => `${staticNamespace}:${id}`;
+    const misses = items.filter((it) => !itemIconCache.has(cacheKey(it.item.id)));
 
     await Promise.allSettled(
       misses.map(async (it) => {
@@ -281,7 +293,7 @@ export class BlizzardService {
         // character was last saved on (e.g. static-12.0.5_66741-eu), and Blizzard
         // 404s old builds' namespaces. Keep the host/path, force the unversioned one.
         const url = new URL(it.media.key.href);
-        url.searchParams.set("namespace", `static-${region.toLowerCase()}`);
+        url.searchParams.set("namespace", staticNamespace);
         url.searchParams.set("locale", "en_US");
         const res = await fetch(url.href, {
           headers: { Authorization: `Bearer ${token}` },
@@ -290,12 +302,12 @@ export class BlizzardService {
         if (!res.ok) throw new Error(`Item media request failed: ${res.status}`);
         const media = await res.json() as BlizzardItemMedia;
         const icon = media.assets.find((a) => a.key === "icon")?.value;
-        if (icon) itemIconCache.set(it.item.id, icon);
+        if (icon) itemIconCache.set(cacheKey(it.item.id), icon);
       })
     );
 
-    for (const it of data.equipped_items) {
-      it.iconUrl = itemIconCache.get(it.item.id) ?? null;
+    for (const it of items) {
+      it.iconUrl = itemIconCache.get(cacheKey(it.item.id)) ?? null;
     }
 
     return misses.length;
