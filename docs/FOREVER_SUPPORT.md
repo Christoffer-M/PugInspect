@@ -1,10 +1,12 @@
 # Supporting WoW: Forever — design stab
 
-Status: proposal, nothing implemented. Written 2026-12-02, revised 2026-12-19
-after a review against the code and post-launch community API reports. Step 0
-was verified against the live API on 2026-12-19. Revised 2026-12-20: Forever
-is a **separate backend module with its own tables**, not a reserved realm
-inside the retail data path (see "Architecture").
+Status: phase 1 built in PR #158, not merged. Written 2026-12-02, revised
+2026-12-19 after a review against the code and post-launch community API
+reports. Step 0 was verified against the live API on 2026-12-19. Revised
+2026-12-20: Forever is a **separate backend module with its own tables**, not
+a reserved realm inside the retail data path (see "Architecture"). Revised
+2026-12-21 to record the choices PR #158 made and what PR #157 ended up
+changing.
 Screens: [PugInspect Forever canvas](https://claude.ai/artifact/Bte2ptArjxeLhLtPgyGYZd)
 (private; names, items and numbers on it are placeholder).
 
@@ -181,8 +183,9 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
   shared is plumbing, not data. See "Architecture".
 - **Caps are free:** no per-item summing, and no hit/defence math beyond the
   cap table.
-- **Enchant check:** decide whether armor kits and reputation shoulder
-  enchants count as "enchanted". They come through as ordinary enchantments.
+- **Enchant check:** armour kits and reputation shoulder enchants come
+  through as ordinary enchantments, and they count as enchanted (decided in
+  PR #158).
 - **Armory link:** only after a successful lookup (an unknown name gives a
   500 page).
 
@@ -194,7 +197,8 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
 - Molten Core / Blackwing Lair attunement quest ids. Classic ids are
   probably kept, as 6502 is, but no character we sampled had done them.
 - The `character-media` delay after a character first appears.
-- KR / TW (only EU and US were probed).
+- KR / TW (only EU and US were probed). PR #158's search offers only EU and
+  US; a direct `/forever/kr/...` or `/forever/tw/...` link still works.
 - Whether WarcraftLogs has a Forever partition (not an API question for
   Blizzard).
 
@@ -234,10 +238,19 @@ professions / raids.
 
 **Which raid the checks are measured against.** Caps and attunement only mean
 something against a target raid ("Checked against Riverglades" on the
-canvas). Phase 1: the current Forever raid from season config, no picker. A
-picker is a later addition if raid leads ask for it.
+canvas). Phase 1: one target raid from season config, no picker. The plan
+was the current Forever raid, but no Forever raid has known kill statistics
+yet (see "Still to verify"), so PR #158 sets Onyxia's Lair (statistic 1098),
+the one raid we can read kills for. Switch it to the current Forever raid
+once its statistics are known. A picker is a later addition if raid leads
+ask for it.
 
 **Enchant check, phase 1 scope:** enchanted or not, per enchantable slot.
+PR #158 counts 11 enchantable slots: head, shoulders, back, chest, wrists,
+hands, legs, feet, main hand, plus off hand only when it holds a shield or
+a weapon and ranged only when it holds a bow, gun or crossbow (not a wand,
+thrown weapon, relic or held-in-off-hand item). Armour kits and reputation
+shoulder enchants count.
 Judging *which* enchant is right for the class needs a per-class enchant
 table — that is phase 2, and the canvas does not show it.
 
@@ -381,27 +394,57 @@ panel, the rankings panel (until WCL).
 
 ## Known design debt
 
-The live `WOW_QUALITY_COLORS` (`packages/ui/src/colors.ts`) were hard to read
-on the navy ground: `#0070dd` (rare) 4.0:1 and `#a335ee` (epic) 3.95:1 on
-`#080e1c`, below the 4.5:1 WCAG AA needs for item names at body size. PR #157
-changes them to the mockups' `#4aa3ff` (7.3:1) and `#c08bff` (7.7:1); Forever
-inherits that. The M+ rating colours from Raider.IO have the same problem and
-are a separate retail fix.
+**Quality colours as text.** `WOW_QUALITY_COLORS` (`packages/ui/src/colors.ts`)
+keep the in-game values: `#0070dd` (rare) is 4.0:1 and `#a335ee` (epic) 3.95:1
+on `#080e1c`. That is enough for retail, where they are only tile borders and
+the item-level badge's background, never text: a border needs 3:1. PR #157
+therefore keeps them and only fixes the badge's text colour (white or dark,
+whichever contrasts more), which was failing on poor and legendary items. An
+earlier version of #157 lightened rare and epic to `#4aa3ff` and `#c08bff`;
+that was dropped.
 
-The canvas matches the phase 1 scope as of 2026-12-19: enchant counts agree
-between the header, the Enchants tile and the gear grid (8 of 10), there is no
-wrong-enchant flag, and there is no Rankings panel.
+The Forever gear grid is different: `ForeverGearGrid` in PR #158 sets the
+**item name** in the quality colour, at 14px, so rare and epic names sit at
+about 4:1, under the 4.5:1 body text needs. Before #158 merges, either give
+the name text lighter rare and epic shades (the mockups' `#4aa3ff` and
+`#c08bff` pass at 7.3:1 and 7.7:1) or set the names in the normal text colour
+and keep the quality colour on the icon border, as retail does. Not decided
+yet.
+
+The M+ rating numbers (roster, character header, companion) are text in
+Raider.IO's colours, which run through the same rare and epic values, so they
+are also about 4:1. That is a separate retail fix.
+
+**Canvas vs PR #158.** The canvas was brought to the phase 1 scope on
+2026-12-19: enchant counts agree between the header, the Enchants tile and the
+gear grid, there is no wrong-enchant flag and no Rankings panel. It still
+differs from what was built in two ways. It counts 10 enchantable slots
+("8 of 10"); #158 counts up to 11, depending on what is in the off hand and
+ranged slots. Its gear rows show an item level ("i78"), which the API does
+not have; #158 leaves it out.
 
 ## Phase 1, in order
 
 1. ~~Finish step 0~~ — done 2026-12-19. What is left on its "Still to
    verify" list does not block the character page. It only limits the raids
    panel and the MC/BWL attunement checks.
-2. Retail fixes that stand on their own: the quality colours, the
-   `guild.realm` guard — PR #157.
+2. Retail fixes that stand on their own: the item-level badge's text colour
+   and the `guild.realm` guard — PR #157, about to merge.
 3. ~~The isolation work~~ — dropped with the reserved realm (PR #156 closed).
 4. The Forever module and character page: migration, `ForeverService`,
    mappers, `foreverCharacter` query, `/forever` routes — gear + enchants +
    raids + professions + build summary, with the not-found copy for privacy
-   and level-10.
+   and level-10. Built in PR #158, not merged. Before it merges:
+   - rebase onto `main` after #157 and run codegen again (both change the
+     generated GraphQL files);
+   - fix the item-name contrast (see "Known design debt");
+   - run it once with real Blizzard credentials against a character that
+     exists, one that does not, and one with the privacy setting off. So
+     far it has only been tested against the step 0 samples and a mock
+     server.
 5. The cap table and attunement checks, if people are looking characters up.
+   PR #158 already has both checks, with tests, switched off until their
+   config is filled in: `FOREVER_CAPS` is empty and the target raid's
+   `attunementQuestIds` is empty. Filling them needs the Forever hit and
+   defence caps per class, the MC / BWL attunement quest ids, and the kill
+   statistics for Forever's own raids (see "Still to verify").
