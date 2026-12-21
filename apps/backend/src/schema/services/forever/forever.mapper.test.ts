@@ -47,12 +47,12 @@ const RULES: ForeverRules = {
       name: "The Barrow Deeps",
       achievementIds: [62035, 64020],
       bosses: [
-        { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
+        { name: "Deepscar Matriarch", criteriaIds: [230806, 234187] },
         { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
-        { name: "Amethrax", criteriaIds: [230803, 234184] },
+        { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
         { name: "Well of Sorrow", criteriaIds: [230804, 234185] },
+        { name: "Amethrax", criteriaIds: [230803, 234184] },
         { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
-        { name: "Chillhowl", criteriaIds: [230806, 234187] },
         { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
         { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
       ],
@@ -250,12 +250,12 @@ describe("mapForeverRaids", () => {
     const [deeps] = mapForeverRaids(sources(), RULES.raids)!;
     expect(deeps).toMatchObject({ slug: "the-barrow-deeps", killedBosses: 7, accountWide: true });
     expect(deeps!.bosses).toEqual([
-      { name: "Elder Tangleclaw", kills: 2 },
+      { name: "Deepscar Matriarch", kills: 2 },
       { name: "Khalith the Dreadspinner", kills: 2 },
-      { name: "Amethrax", kills: 2 },
+      { name: "Elder Tangleclaw", kills: 2 },
       { name: "Well of Sorrow", kills: 2 },
+      { name: "Amethrax", kills: 2 },
       { name: "Del'lynar Songwood", kills: 1 },
-      { name: "Chillhowl", kills: 2 },
       { name: "Ravus and Darlissa", kills: 1 },
       { name: "Sonya Darkhallow", kills: 0 },
     ]);
@@ -289,7 +289,7 @@ describe("mapForeverRaids", () => {
       ],
     };
     const [deeps] = mapForeverRaids({ ...sources(), achievements }, RULES.raids)!;
-    expect(deeps!.bosses.find((b) => b.name === "Chillhowl")?.kills).toBe(3);
+    expect(deeps!.bosses.find((b) => b.name === "Deepscar Matriarch")?.kills).toBe(3);
     expect(deeps!.bosses.find((b) => b.name === "Elder Tangleclaw")?.kills).toBe(0);
     expect(deeps!.killedBosses).toBe(1);
   });
@@ -321,15 +321,15 @@ describe("mapForeverRaids", () => {
     expect(mapForeverRaids({}, RULES.raids)).toBeNull();
   });
 
-  it("ships the Barrow Deeps in raid order, Sonya Darkhallow last", () => {
+  it("ships the Barrow Deeps in Dungeon Journal order", () => {
     const deeps = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "the-barrow-deeps");
     expect(deeps?.bosses.map((b) => b.name)).toEqual([
-      "Elder Tangleclaw",
+      "Deepscar Matriarch",
       "Khalith the Dreadspinner",
-      "Amethrax",
+      "Elder Tangleclaw",
       "Well of Sorrow",
+      "Amethrax",
       "Del'lynar Songwood",
-      "Chillhowl",
       "Ravus and Darlissa",
       "Sonya Darkhallow",
     ]);

@@ -50,10 +50,10 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
     ],
     "bosses": [
       {
-        "name": "Elder Tangleclaw",
+        "name": "Deepscar Matriarch",
         "criteriaIds": [
-          230801,
-          234182
+          230806,
+          234187
         ]
       },
       {
@@ -64,10 +64,10 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
         ]
       },
       {
-        "name": "Amethrax",
+        "name": "Elder Tangleclaw",
         "criteriaIds": [
-          230803,
-          234184
+          230801,
+          234182
         ]
       },
       {
@@ -78,17 +78,17 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
         ]
       },
       {
+        "name": "Amethrax",
+        "criteriaIds": [
+          230803,
+          234184
+        ]
+      },
+      {
         "name": "Del'lynar Songwood",
         "criteriaIds": [
           230805,
           234186
-        ]
-      },
-      {
-        "name": "Chillhowl",
-        "criteriaIds": [
-          230806,
-          234187
         ]
       },
       {

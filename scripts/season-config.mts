@@ -79,14 +79,12 @@ export const FOREVER_ENCHANTABLE_SLOTS = [
 //   have made the kill, and there is no per-boss date. Ids from
 //   /data/wow/achievement/{id} in static-forever-eu, 2026-12-21.
 //
-// Bosses are in raid order. Forever's encounter journal is empty, so the order
-// comes from criterion ids plus partial clears on 40 live characters
-// (2026-12-21): every 7/8 character is missing Sonya Darkhallow, so she is
-// last even though her criterion id is the lowest. Hyjal's id order matches
-// the clears as is (every 10/13 is missing the last three).
+// Bosses are in the in-game Dungeon Journal's order (Forever's journal API is
+// empty, so it was read off the game). The Barrow Deeps' first boss is
+// Deepscar Matriarch in the journal and Chillhowl in the achievement; the
+// page uses the journal name. Hyjal's criterion-id order fits every partial
+// clear seen on 40 live characters (2026-12-21) but is not journal-checked.
 //
-// Raider.IO shows the Barrow Deeps as /9, but its achievement has 8 criteria;
-// the ninth boss (if there is one) cannot be read until Blizzard adds it.
 export const FOREVER_RAIDS: {
   slug: string;
   name: string;
@@ -102,12 +100,12 @@ export const FOREVER_RAIDS: {
     name: "The Barrow Deeps",
     achievementIds: [62035, 64020],
     bosses: [
-      { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
+      { name: "Deepscar Matriarch", criteriaIds: [230806, 234187] },
       { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
-      { name: "Amethrax", criteriaIds: [230803, 234184] },
+      { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
       { name: "Well of Sorrow", criteriaIds: [230804, 234185] },
+      { name: "Amethrax", criteriaIds: [230803, 234184] },
       { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
-      { name: "Chillhowl", criteriaIds: [230806, 234187] },
       { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
       { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
     ],
