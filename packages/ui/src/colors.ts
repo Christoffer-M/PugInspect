@@ -30,16 +30,17 @@ export function getClassColor(className?: string | null): string {
   return CLASS_COLORS[className.toLowerCase()] ?? "#8a96aa";
 }
 
-/** WoW item quality colors, keyed by the API's quality type token. These are the
- *  in-game colors except RARE (#0070dd) and EPIC (#a335ee), which are lightened:
- *  the originals only reach ~4:1 on our navy background, under WCAG AA's 4.5:1.
- *  apps/frontend/src/util/qualityColors.test.ts holds every entry to that bar. */
+/** In-game WoW item quality colors, keyed by the API's quality type token. Keep
+ *  them exact: players recognise these. Text drawn *on* one picks its color with
+ *  getTextColorOn, as RARE and EPIC are too dark for dark text and most of the
+ *  rest too light for white. apps/frontend/src/util/qualityColors.test.ts checks
+ *  the contrast of every use. */
 export const WOW_QUALITY_COLORS: Record<string, string> = {
   POOR: "#9d9d9d",
   COMMON: "#ffffff",
   UNCOMMON: "#1eff00",
-  RARE: "#4aa3ff",
-  EPIC: "#c08bff",
+  RARE: "#0070dd",
+  EPIC: "#a335ee",
   LEGENDARY: "#ff8000",
   ARTIFACT: "#e6cc80",
   HEIRLOOM: "#00ccff",
