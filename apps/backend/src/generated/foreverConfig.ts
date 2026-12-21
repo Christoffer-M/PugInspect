@@ -50,13 +50,6 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
     ],
     "bosses": [
       {
-        "name": "Sonya Darkhallow",
-        "criteriaIds": [
-          230800,
-          234181
-        ]
-      },
-      {
         "name": "Elder Tangleclaw",
         "criteriaIds": [
           230801,
@@ -103,6 +96,13 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
         "criteriaIds": [
           230807,
           234188
+        ]
+      },
+      {
+        "name": "Sonya Darkhallow",
+        "criteriaIds": [
+          230800,
+          234181
         ]
       }
     ],

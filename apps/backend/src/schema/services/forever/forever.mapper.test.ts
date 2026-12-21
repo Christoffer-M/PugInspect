@@ -47,7 +47,6 @@ const RULES: ForeverRules = {
       name: "The Barrow Deeps",
       achievementIds: [62035, 64020],
       bosses: [
-        { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
         { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
         { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
         { name: "Amethrax", criteriaIds: [230803, 234184] },
@@ -55,6 +54,7 @@ const RULES: ForeverRules = {
         { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
         { name: "Chillhowl", criteriaIds: [230806, 234187] },
         { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
+        { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
       ],
       attunementQuestIds: [],
     },
@@ -250,7 +250,6 @@ describe("mapForeverRaids", () => {
     const [deeps] = mapForeverRaids(sources(), RULES.raids)!;
     expect(deeps).toMatchObject({ slug: "the-barrow-deeps", killedBosses: 7, accountWide: true });
     expect(deeps!.bosses).toEqual([
-      { name: "Sonya Darkhallow", kills: 0 },
       { name: "Elder Tangleclaw", kills: 2 },
       { name: "Khalith the Dreadspinner", kills: 2 },
       { name: "Amethrax", kills: 2 },
@@ -258,6 +257,7 @@ describe("mapForeverRaids", () => {
       { name: "Del'lynar Songwood", kills: 1 },
       { name: "Chillhowl", kills: 2 },
       { name: "Ravus and Darlissa", kills: 1 },
+      { name: "Sonya Darkhallow", kills: 0 },
     ]);
   });
 
@@ -305,7 +305,7 @@ describe("mapForeverRaids", () => {
       ],
     };
     const [deeps] = mapForeverRaids({ ...sources(), achievements }, RULES.raids)!;
-    expect(deeps!.bosses[0]).toEqual({ name: "Sonya Darkhallow", kills: 1 });
+    expect(deeps!.bosses.find((b) => b.name === "Sonya Darkhallow")).toEqual({ name: "Sonya Darkhallow", kills: 1 });
   });
 
   it("reads an unlisted boss as zero kills", () => {
@@ -319,6 +319,20 @@ describe("mapForeverRaids", () => {
       "the-barrow-deeps",
     ]);
     expect(mapForeverRaids({}, RULES.raids)).toBeNull();
+  });
+
+  it("ships the Barrow Deeps in raid order, Sonya Darkhallow last", () => {
+    const deeps = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "the-barrow-deeps");
+    expect(deeps?.bosses.map((b) => b.name)).toEqual([
+      "Elder Tangleclaw",
+      "Khalith the Dreadspinner",
+      "Amethrax",
+      "Well of Sorrow",
+      "Del'lynar Songwood",
+      "Chillhowl",
+      "Ravus and Darlissa",
+      "Sonya Darkhallow",
+    ]);
   });
 
   it("ships both Tier 1 raids with criteria for every boss", () => {

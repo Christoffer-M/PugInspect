@@ -79,6 +79,12 @@ export const FOREVER_ENCHANTABLE_SLOTS = [
 //   have made the kill, and there is no per-boss date. Ids from
 //   /data/wow/achievement/{id} in static-forever-eu, 2026-12-21.
 //
+// Bosses are in raid order. Forever's encounter journal is empty, so the order
+// comes from criterion ids plus partial clears on 40 live characters
+// (2026-12-21): every 7/8 character is missing Sonya Darkhallow, so she is
+// last even though her criterion id is the lowest. Hyjal's id order matches
+// the clears as is (every 10/13 is missing the last three).
+//
 // Raider.IO shows the Barrow Deeps as /9, but its achievement has 8 criteria;
 // the ninth boss (if there is one) cannot be read until Blizzard adds it.
 export const FOREVER_RAIDS: {
@@ -96,7 +102,6 @@ export const FOREVER_RAIDS: {
     name: "The Barrow Deeps",
     achievementIds: [62035, 64020],
     bosses: [
-      { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
       { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
       { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
       { name: "Amethrax", criteriaIds: [230803, 234184] },
@@ -104,6 +109,7 @@ export const FOREVER_RAIDS: {
       { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
       { name: "Chillhowl", criteriaIds: [230806, 234187] },
       { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
+      { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
     ],
     // "Secret of the Barrow Deeps" (96265, 96266, 97252) shows up in
     // /quests/completed and may be the attunement; step 5 decides.
