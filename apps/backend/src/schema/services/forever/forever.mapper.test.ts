@@ -335,6 +335,25 @@ describe("mapForeverRaids", () => {
     ]);
   });
 
+  it("ships Hyjal Summit in Dungeon Journal order", () => {
+    const hyjal = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "hyjal-summit");
+    expect(hyjal?.bosses.map((b) => b.name)).toEqual([
+      "Bandalar",
+      "Ancient of Decay",
+      "Time-Lost Battalion",
+      "Sylvestris Dusksong",
+      "Old Gloomlurker",
+      "Gharalis the Abyssal",
+      "Kathris the Haunted",
+      "Elder Minderel",
+      "Anara Chillwind",
+      "Tracker Stillwind",
+      "Council of Thorns",
+      "The Wild King",
+      "Nythus the Dreambound",
+    ]);
+  });
+
   it("ships both Tier 1 raids with criteria for every boss", () => {
     const deeps = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "the-barrow-deeps");
     const hyjal = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "hyjal-summit");

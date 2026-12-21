@@ -166,17 +166,17 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
         ]
       },
       {
-        "name": "Anara Chillwind",
-        "criteriaIds": [
-          230819,
-          234174
-        ]
-      },
-      {
         "name": "Elder Minderel",
         "criteriaIds": [
           230820,
           234175
+        ]
+      },
+      {
+        "name": "Anara Chillwind",
+        "criteriaIds": [
+          230819,
+          234174
         ]
       },
       {
@@ -194,17 +194,17 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
         ]
       },
       {
-        "name": "Nythus the Dreambound",
-        "criteriaIds": [
-          230823,
-          234178
-        ]
-      },
-      {
         "name": "The Wild King",
         "criteriaIds": [
           230824,
           234179
+        ]
+      },
+      {
+        "name": "Nythus the Dreambound",
+        "criteriaIds": [
+          230823,
+          234178
         ]
       }
     ],

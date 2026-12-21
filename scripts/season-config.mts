@@ -79,11 +79,10 @@ export const FOREVER_ENCHANTABLE_SLOTS = [
 //   have made the kill, and there is no per-boss date. Ids from
 //   /data/wow/achievement/{id} in static-forever-eu, 2026-12-21.
 //
-// Bosses are in the in-game Dungeon Journal's order (Forever's journal API is
-// empty, so it was read off the game). The Barrow Deeps' first boss is
-// Deepscar Matriarch in the journal and Chillhowl in the achievement; the
-// page uses the journal name. Hyjal's criterion-id order fits every partial
-// clear seen on 40 live characters (2026-12-21) but is not journal-checked.
+// Bosses are in the in-game Dungeon Journal's order for both raids (Forever's
+// journal API is empty, so it was read off the game, 2026-12-21). The Barrow
+// Deeps' first boss is Deepscar Matriarch in the journal and Chillhowl in the
+// achievement; the page uses the journal name.
 //
 export const FOREVER_RAIDS: {
   slug: string;
@@ -125,12 +124,12 @@ export const FOREVER_RAIDS: {
       { name: "Old Gloomlurker", criteriaIds: [230816, 234171] },
       { name: "Gharalis the Abyssal", criteriaIds: [230817, 234172] },
       { name: "Kathris the Haunted", criteriaIds: [230818, 234173] },
-      { name: "Anara Chillwind", criteriaIds: [230819, 234174] },
       { name: "Elder Minderel", criteriaIds: [230820, 234175] },
+      { name: "Anara Chillwind", criteriaIds: [230819, 234174] },
       { name: "Tracker Stillwind", criteriaIds: [230821, 234176] },
       { name: "Council of Thorns", criteriaIds: [230822, 234177] },
-      { name: "Nythus the Dreambound", criteriaIds: [230823, 234178] },
       { name: "The Wild King", criteriaIds: [230824, 234179] },
+      { name: "Nythus the Dreambound", criteriaIds: [230823, 234178] },
     ],
     attunementQuestIds: [],
   },
