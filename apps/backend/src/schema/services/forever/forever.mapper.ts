@@ -115,8 +115,10 @@ function isEnchantable(it: ForeverEquippedItem, enchantableSlots: string[]): boo
   return true;
 }
 
+// Only the PERMANENT slot is an enchant. Oils and poisons are TEMPORARY, and a
+// Windfury Totem buff comes through as slot 8 with no type: neither counts.
 function permanentEnchant(it: ForeverEquippedItem) {
-  return it.enchantments?.find((e) => (e.enchantment_slot?.type ?? "PERMANENT") === "PERMANENT");
+  return it.enchantments?.find((e) => e.enchantment_slot?.type === "PERMANENT");
 }
 
 export function mapForeverGear(equipment: ForeverEquipment, enchantableSlots: string[]): ForeverGear {

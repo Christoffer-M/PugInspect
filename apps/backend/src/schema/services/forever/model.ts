@@ -43,7 +43,9 @@ export interface ForeverEnchantment {
   display_string: string;
   enchantment_id?: number;
   source_item?: Named;
-  enchantment_slot?: { id: number; type: string };
+  /** Slot 0 is PERMANENT, 1 TEMPORARY. Buffs such as Windfury Totem come as
+   *  slot 8 with no type at all. */
+  enchantment_slot?: { id: number; type?: string };
 }
 
 export interface ForeverEquippedItem {

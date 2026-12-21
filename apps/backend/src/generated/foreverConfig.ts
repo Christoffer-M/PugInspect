@@ -24,6 +24,7 @@ export const FOREVER_PROFESSION_CAP = 300;
 
 export const FOREVER_ENCHANTABLE_SLOTS: string[] = [
   "HEAD",
+  "NECK",
   "SHOULDER",
   "BACK",
   "CHEST",

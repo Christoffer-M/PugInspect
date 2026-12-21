@@ -57,10 +57,12 @@ export const FOREVER_PROFESSION_CAP = 300;
 
 // Slots the enchant check expects a PERMANENT enchant on. OFF_HAND counts only
 // for a shield or a weapon and RANGED only for a bow, gun or crossbow (scopes);
-// see forever/gear.mapper.ts. Armor kits and reputation shoulder enchants come
-// through as ordinary enchantments and count as enchanted.
+// see forever/forever.mapper.ts. Armor kits and reputation shoulder enchants
+// come through as ordinary enchantments and count as enchanted. Forever adds
+// neck enchants ("Enchant Necklace - Strength", item 273630; seen on live EU
+// characters 2026-12-21). Rings, trinkets and waist had none.
 export const FOREVER_ENCHANTABLE_SLOTS = [
-  "HEAD", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET",
+  "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET",
   "MAIN_HAND", "OFF_HAND", "RANGED",
 ];
 

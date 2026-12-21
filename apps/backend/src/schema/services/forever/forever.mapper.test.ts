@@ -33,7 +33,7 @@ const bundle = (): ForeverBundle => ({
 const RULES: ForeverRules = {
   maxLevel: 60,
   professionCap: 300,
-  enchantableSlots: ["HEAD", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET", "MAIN_HAND", "OFF_HAND", "RANGED"],
+  enchantableSlots: ["HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET", "MAIN_HAND", "OFF_HAND", "RANGED"],
   raids: [
     {
       slug: "onyxias-lair",
@@ -173,6 +173,26 @@ describe("mapForeverGear", () => {
       enchantments: [{ display_string: "Brilliant Wizard Oil", enchantment_slot: { id: 1, type: "TEMPORARY" } }],
     });
     expect(only(oiled).enchant).toBeNull();
+  });
+
+  it("ignores a Windfury Totem buff, which has no enchantment slot type", () => {
+    const windfury = { display_string: "Windfury 4", enchantment_id: 1669, enchantment_slot: { id: 8 } };
+    expect(only(item("MAIN_HAND", 2, 4, { enchantments: [windfury] })).enchant).toBeNull();
+    const enchanted = item("MAIN_HAND", 2, 1, {
+      enchantments: [
+        { display_string: "Enchanted: +65 Spell Power", enchantment_id: 7662, enchantment_slot: { id: 0, type: "PERMANENT" } },
+        windfury,
+      ],
+    });
+    expect(only(enchanted).enchant).toBe("+65 Spell Power");
+  });
+
+  it("expects a neck enchant", () => {
+    const neck = item("NECK", 15, 0, {
+      enchantments: [{ display_string: "Enchanted: Strength +5", enchantment_id: 856, enchantment_slot: { id: 0, type: "PERMANENT" } }],
+    });
+    expect(only(neck)).toMatchObject({ enchantable: true, enchant: "Strength +5" });
+    expect(DEFAULT_FOREVER_RULES.enchantableSlots).toContain("NECK");
   });
 
   it("does not expect an off hand next to a two-hander", () => {
