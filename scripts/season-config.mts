@@ -82,7 +82,7 @@ export const FOREVER_ENCHANTABLE_SLOTS = [
 // Bosses are in the in-game Dungeon Journal's order for both raids (Forever's
 // journal API is empty, so it was read off the game, 2026-12-21). The Barrow
 // Deeps' first boss is Deepscar Matriarch in the journal and Chillhowl in the
-// achievement; the page uses the journal name.
+// achievement; the page uses Chillhowl.
 //
 export const FOREVER_RAIDS: {
   slug: string;
@@ -99,7 +99,7 @@ export const FOREVER_RAIDS: {
     name: "The Barrow Deeps",
     achievementIds: [62035, 64020],
     bosses: [
-      { name: "Deepscar Matriarch", criteriaIds: [230806, 234187] },
+      { name: "Chillhowl", criteriaIds: [230806, 234187] },
       { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
       { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
       { name: "Well of Sorrow", criteriaIds: [230804, 234185] },

@@ -50,7 +50,7 @@ export const FOREVER_RAIDS: ForeverRaidConfig[] = [
     ],
     "bosses": [
       {
-        "name": "Deepscar Matriarch",
+        "name": "Chillhowl",
         "criteriaIds": [
           230806,
           234187

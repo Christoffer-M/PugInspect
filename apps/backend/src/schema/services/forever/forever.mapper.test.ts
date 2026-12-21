@@ -47,7 +47,7 @@ const RULES: ForeverRules = {
       name: "The Barrow Deeps",
       achievementIds: [62035, 64020],
       bosses: [
-        { name: "Deepscar Matriarch", criteriaIds: [230806, 234187] },
+        { name: "Chillhowl", criteriaIds: [230806, 234187] },
         { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
         { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
         { name: "Well of Sorrow", criteriaIds: [230804, 234185] },
@@ -250,7 +250,7 @@ describe("mapForeverRaids", () => {
     const [deeps] = mapForeverRaids(sources(), RULES.raids)!;
     expect(deeps).toMatchObject({ slug: "the-barrow-deeps", killedBosses: 7, accountWide: true });
     expect(deeps!.bosses).toEqual([
-      { name: "Deepscar Matriarch", kills: 2 },
+      { name: "Chillhowl", kills: 2 },
       { name: "Khalith the Dreadspinner", kills: 2 },
       { name: "Elder Tangleclaw", kills: 2 },
       { name: "Well of Sorrow", kills: 2 },
@@ -289,7 +289,7 @@ describe("mapForeverRaids", () => {
       ],
     };
     const [deeps] = mapForeverRaids({ ...sources(), achievements }, RULES.raids)!;
-    expect(deeps!.bosses.find((b) => b.name === "Deepscar Matriarch")?.kills).toBe(3);
+    expect(deeps!.bosses.find((b) => b.name === "Chillhowl")?.kills).toBe(3);
     expect(deeps!.bosses.find((b) => b.name === "Elder Tangleclaw")?.kills).toBe(0);
     expect(deeps!.killedBosses).toBe(1);
   });
@@ -324,7 +324,7 @@ describe("mapForeverRaids", () => {
   it("ships the Barrow Deeps in Dungeon Journal order", () => {
     const deeps = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "the-barrow-deeps");
     expect(deeps?.bosses.map((b) => b.name)).toEqual([
-      "Deepscar Matriarch",
+      "Chillhowl",
       "Khalith the Dreadspinner",
       "Elder Tangleclaw",
       "Well of Sorrow",
