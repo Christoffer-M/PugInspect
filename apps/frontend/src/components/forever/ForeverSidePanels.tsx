@@ -1,3 +1,5 @@
+import { Tooltip } from "@mantine/core";
+import { IconInfoCircle } from "@tabler/icons-react";
 import type { ForeverCharacterData } from "../../queries/forever-character";
 import { DIM, GOLD, OK, WARN } from "./colors";
 import classes from "./Forever.module.css";
@@ -75,54 +77,79 @@ export const ProfessionsPanel: React.FC<{
   );
 };
 
+type ForeverRaidData = NonNullable<ForeverCharacterData["raids"]>[number];
+
+/** The raid's bosses as a list, for the hover tooltip on its bar. */
+const BossList: React.FC<{ raid: ForeverRaidData }> = ({ raid }) => (
+  <ul className={classes.bossList}>
+    {raid.bosses.map((b) => (
+      <li key={b.name} className={b.kills > 0 ? undefined : classes.bossMissing}>
+        <span>{b.name}</span>
+        <span>{b.kills > 0 ? `${b.kills}×` : "not killed"}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 export const RaidsPanel: React.FC<{ raids: ForeverCharacterData["raids"] }> = ({ raids }) => {
   const accountWide = raids?.filter((r) => r.accountWide).map((r) => r.name) ?? [];
   return (
     <section className={classes.panel} aria-labelledby="forever-raids">
       <h2 id="forever-raids" className={classes.sectionTitleSmall}>
         Raids
+        {accountWide.length > 0 && (
+          <Tooltip
+            label={`${accountWide.join(" and ")} kills come from account-wide achievements, so another character on the same Battle.net account may have made them.`}
+            withArrow
+            multiline
+            w={260}
+            events={{ hover: true, focus: true, touch: true }}
+          >
+            <IconInfoCircle
+              size={15}
+              className={classes.titleInfo}
+              tabIndex={0}
+              role="img"
+              aria-label="Where raid kills come from"
+            />
+          </Tooltip>
+        )}
       </h2>
       {!raids && <Unavailable what="raid progress" />}
       {raids?.map((raid) => {
         const total = raid.bosses.length;
         const color = raid.killedBosses === total ? OK : raid.killedBosses > 0 ? GOLD : DIM;
-        const missing = raid.bosses.filter((b) => b.kills === 0).map((b) => b.name);
-        const owner = raid.accountWide ? "this account" : "this character";
         return (
-          <div key={raid.slug} style={{ marginBottom: 14 }}>
-            <p className={classes.row} style={{ marginBottom: 6 }}>
-              <span>
-                {raid.name}
-                {raid.accountWide && <span className={classes.muted}> · account</span>}
-              </span>
-              <span style={{ fontSize: 13, color }}>
-                {raid.killedBosses} / {total}
-              </span>
-            </p>
-            <div className={classes.bosses}>
-              {raid.bosses.map((b) => (
-                <span
-                  key={b.name}
-                  className={classes.boss}
-                  title={`${b.name}: ${b.kills} ${b.kills === 1 ? "kill" : "kills"} on ${owner}`}
-                  style={{ background: b.kills > 0 ? GOLD : "rgba(61,79,110,0.4)" }}
-                />
-              ))}
-            </div>
-            {raid.killedBosses > 0 && missing.length > 0 && (
-              <p className={classes.fine} style={{ marginTop: 4 }}>
-                Not killed: {missing.join(", ")}
+          <Tooltip
+            key={raid.slug}
+            label={<BossList raid={raid} />}
+            position="left"
+            withArrow
+            events={{ hover: true, focus: true, touch: true }}
+          >
+            <div className={classes.raid} tabIndex={0} aria-label={`${raid.name}: ${raid.killedBosses} of ${total} bosses killed`}>
+              <p className={classes.row} style={{ marginBottom: 6 }}>
+                <span>
+                  {raid.name}
+                  {raid.accountWide && <span className={classes.muted}> · account</span>}
+                </span>
+                <span style={{ fontSize: 13, color }}>
+                  {raid.killedBosses} / {total}
+                </span>
               </p>
-            )}
-          </div>
+              <div className={classes.bosses}>
+                {raid.bosses.map((b) => (
+                  <span
+                    key={b.name}
+                    className={classes.boss}
+                    style={{ background: b.kills > 0 ? GOLD : "rgba(61,79,110,0.4)" }}
+                  />
+                ))}
+              </div>
+            </div>
+          </Tooltip>
         );
       })}
-      {accountWide.length > 0 && (
-        <p className={classes.fine}>
-          {accountWide.join(" and ")} kills come from account-wide achievements, so another character on the
-          same Battle.net account may have made them.
-        </p>
-      )}
     </section>
   );
 };

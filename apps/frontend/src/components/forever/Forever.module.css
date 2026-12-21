@@ -601,6 +601,50 @@
   border-radius: 2px;
 }
 
+.raid {
+  margin-bottom: 14px;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.raid:last-child {
+  margin-bottom: 0;
+}
+
+.raid:focus-visible {
+  outline: 1px solid #d9ab52;
+  outline-offset: 4px;
+}
+
+.bossList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.bossList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bossList li span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.bossMissing {
+  opacity: 0.55;
+}
+
+.titleInfo {
+  margin-left: 6px;
+  vertical-align: -2px;
+  color: #8a96aa;
+  cursor: help;
+}
+
 .pageNote {
   margin: 32px 0 0;
   font-size: 12px;
