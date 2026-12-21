@@ -108,6 +108,7 @@ const FOREVER_INPUT = {
     {
       slug: "onyxias-lair",
       name: "Onyxia's Lair",
+      achievementIds: [684],
       bosses: [{ name: "Onyxia", statisticId: 1098 }],
       attunementQuestIds: [],
     },
@@ -119,6 +120,7 @@ const FOREVER_INPUT = {
 test("renderForeverConfig emits the hand-maintained Forever inputs", () => {
   const out = renderForeverConfig(FOREVER_INPUT);
   assert.match(out, /export const FOREVER_TARGET_RAID = "onyxias-lair";/);
+  assert.match(out, /"achievementIds"/);
   assert.match(out, /"statisticId": 1098/);
   assert.match(out, /SEASON-CONFIG:/);
 });
@@ -137,4 +139,17 @@ test("renderForeverConfig rejects a statistic id credited to two bosses", () => 
       }),
     /used twice/
   );
+});
+
+test("renderForeverConfig rejects a criterion credited to two bosses", () => {
+  const raid = { slug: "deeps", name: "Deeps", achievementIds: [1], attunementQuestIds: [], bosses: [
+    { name: "A", criteriaIds: [10, 11] },
+    { name: "B", criteriaIds: [11] },
+  ] };
+  assert.throws(() => renderForeverConfig({ ...FOREVER_INPUT, raids: [...FOREVER_INPUT.raids, raid] }), /criterion 11 is used twice/);
+});
+
+test("renderForeverConfig rejects a boss with nothing to read", () => {
+  const raid = { slug: "deeps", name: "Deeps", achievementIds: [1], attunementQuestIds: [], bosses: [{ name: "A" }] };
+  assert.throws(() => renderForeverConfig({ ...FOREVER_INPUT, raids: [...FOREVER_INPUT.raids, raid] }), /neither a statisticId nor criteriaIds/);
 });

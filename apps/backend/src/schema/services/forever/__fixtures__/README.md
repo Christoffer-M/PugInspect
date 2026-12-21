@@ -9,6 +9,11 @@ The character is the EU level-60 warrior `garretz-garretz`. Arrays are cut to a
 few entries. `equipment.json`'s `FEET` and `SHOULDER` items come from another
 level-60 character (the test character had no enchants).
 
+`achievements.json` was fetched 2026-12-21 for the same character and keeps
+only the raid achievements ("Conqueror of the Deeps / Wilds / Lair", both
+copies where the character has them) plus one exploration achievement, so the
+mapper's achievement filter has something to skip.
+
 | File | Request |
 | --- | --- |
 | `character-profile.json` | `/profile/wow/character/{first}-{surname}` |
@@ -16,6 +21,7 @@ level-60 character (the test character had no enchants).
 | `character-media.json` | `…/character-media` |
 | `statistics.json` | `…/statistics` |
 | `achievements-statistics.json` | `…/achievements/statistics` |
+| `achievements.json` | `…/achievements` |
 | `specializations.json` | `…/specializations` |
 | `professions.json` | `…/professions` |
 | `quests-completed.json` | `…/quests/completed` |

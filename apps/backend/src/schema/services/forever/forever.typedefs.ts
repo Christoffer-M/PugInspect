@@ -136,10 +136,20 @@ export const foreverTypedefs = gql`
     name: String!
     bosses: [ForeverRaidBoss!]!
     killedBosses: Int!
+    """
+    True when the kills come from the raid's account-wide achievement: another
+    character on the same account may have made them, and there is no date.
+    False for the character's own kill statistics (Onyxia).
+    """
+    accountWide: Boolean!
   }
 
   type ForeverRaidBoss {
     name: String!
+    """
+    Kills: the character's own from a statistic, or the account's from the
+    raid achievement's criterion.
+    """
     kills: Int!
   }
 

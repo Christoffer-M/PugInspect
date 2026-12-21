@@ -61,6 +61,7 @@ export const ForeverCharacterQueryDoc = graphql(`
         slug
         name
         killedBosses
+        accountWide
         bosses {
           name
           kills

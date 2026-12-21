@@ -75,40 +75,54 @@ export const ProfessionsPanel: React.FC<{
   );
 };
 
-export const RaidsPanel: React.FC<{ raids: ForeverCharacterData["raids"] }> = ({ raids }) => (
-  <section className={classes.panel} aria-labelledby="forever-raids">
-    <h2 id="forever-raids" className={classes.sectionTitleSmall}>
-      Raids
-    </h2>
-    {!raids && <Unavailable what="raid statistics" />}
-    {raids?.map((raid) => {
-      const total = raid.bosses.length;
-      const color = raid.killedBosses === total ? OK : raid.killedBosses > 0 ? GOLD : DIM;
-      return (
-        <div key={raid.slug} style={{ marginBottom: 14 }}>
-          <p className={classes.row} style={{ marginBottom: 6 }}>
-            <span>{raid.name}</span>
-            <span style={{ fontSize: 13, color }}>
-              {raid.killedBosses} / {total}
-            </span>
-          </p>
-          <div className={classes.bosses}>
-            {raid.bosses.map((b) => (
-              <span
-                key={b.name}
-                className={classes.boss}
-                title={`${b.name}: ${b.kills} ${b.kills === 1 ? "kill" : "kills"}`}
-                style={{ background: b.kills > 0 ? GOLD : "rgba(61,79,110,0.4)" }}
-              />
-            ))}
+export const RaidsPanel: React.FC<{ raids: ForeverCharacterData["raids"] }> = ({ raids }) => {
+  const accountWide = raids?.filter((r) => r.accountWide).map((r) => r.name) ?? [];
+  return (
+    <section className={classes.panel} aria-labelledby="forever-raids">
+      <h2 id="forever-raids" className={classes.sectionTitleSmall}>
+        Raids
+      </h2>
+      {!raids && <Unavailable what="raid progress" />}
+      {raids?.map((raid) => {
+        const total = raid.bosses.length;
+        const color = raid.killedBosses === total ? OK : raid.killedBosses > 0 ? GOLD : DIM;
+        const missing = raid.bosses.filter((b) => b.kills === 0).map((b) => b.name);
+        const owner = raid.accountWide ? "this account" : "this character";
+        return (
+          <div key={raid.slug} style={{ marginBottom: 14 }}>
+            <p className={classes.row} style={{ marginBottom: 6 }}>
+              <span>
+                {raid.name}
+                {raid.accountWide && <span className={classes.muted}> · account</span>}
+              </span>
+              <span style={{ fontSize: 13, color }}>
+                {raid.killedBosses} / {total}
+              </span>
+            </p>
+            <div className={classes.bosses}>
+              {raid.bosses.map((b) => (
+                <span
+                  key={b.name}
+                  className={classes.boss}
+                  title={`${b.name}: ${b.kills} ${b.kills === 1 ? "kill" : "kills"} on ${owner}`}
+                  style={{ background: b.kills > 0 ? GOLD : "rgba(61,79,110,0.4)" }}
+                />
+              ))}
+            </div>
+            {raid.killedBosses > 0 && missing.length > 0 && (
+              <p className={classes.fine} style={{ marginTop: 4 }}>
+                Not killed: {missing.join(", ")}
+              </p>
+            )}
           </div>
-        </div>
-      );
-    })}
-    {raids && (
-      <p className={classes.fine}>
-        Forever's own raids aren't listed yet: Blizzard doesn't publish their kill statistics.
-      </p>
-    )}
-  </section>
-);
+        );
+      })}
+      {accountWide.length > 0 && (
+        <p className={classes.fine}>
+          {accountWide.join(" and ")} kills come from account-wide achievements, so another character on the
+          same Battle.net account may have made them.
+        </p>
+      )}
+    </section>
+  );
+};

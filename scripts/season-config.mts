@@ -66,21 +66,75 @@ export const FOREVER_ENCHANTABLE_SLOTS = [
   "MAIN_HAND", "OFF_HAND", "RANGED",
 ];
 
-// Raids the Raids panel lists, newest first. Kills come from
-// /achievements/statistics → "Dungeons & Raids" → "Boss Kills", keyed by
-// statistic id. Only raids whose statistic ids were seen in live data belong
-// here (Onyxia 1098, verified 2026-12-19). Forever's own raids are missing
-// until a character who killed one shows us their statistic ids.
+// Raids the Raids panel lists, in Raider.IO's tier order. Two sources:
+//
+// - statisticId: /achievements/statistics → "Dungeons & Raids" → "Boss Kills".
+//   The character's own kill count. Only Onyxia has one (1098, verified
+//   2026-12-19); Forever's own raids have no statistics.
+// - criteriaIds: the raid's account-wide "Conqueror of …" achievement, read
+//   from /achievements. One child criterion per boss, with is_completed and an
+//   amount (kills). Every raid has two copies of the achievement with mirrored
+//   criteria (62035 / 64020 for the Barrow Deeps); list both, and a boss counts
+//   as killed in either. Account-wide: another character on the account may
+//   have made the kill, and there is no per-boss date. Ids from
+//   /data/wow/achievement/{id} in static-forever-eu, 2026-12-21.
+//
+// Raider.IO shows the Barrow Deeps as /9, but its achievement has 8 criteria;
+// the ninth boss (if there is one) cannot be read until Blizzard adds it.
 export const FOREVER_RAIDS: {
   slug: string;
   name: string;
-  bosses: { name: string; statisticId: number }[];
+  /** The raid's "Conqueror of …" achievement ids (both copies). */
+  achievementIds: number[];
+  /** Each boss is read from its statistic, or else from its criteria. */
+  bosses: { name: string; statisticId?: number; criteriaIds?: number[] }[];
   /** Quest ids, any one of which completes the attunement. Empty = no check. */
   attunementQuestIds: number[];
 }[] = [
   {
+    slug: "the-barrow-deeps",
+    name: "The Barrow Deeps",
+    achievementIds: [62035, 64020],
+    bosses: [
+      { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
+      { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
+      { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
+      { name: "Amethrax", criteriaIds: [230803, 234184] },
+      { name: "Well of Sorrow", criteriaIds: [230804, 234185] },
+      { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
+      { name: "Chillhowl", criteriaIds: [230806, 234187] },
+      { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
+    ],
+    // "Secret of the Barrow Deeps" (96265, 96266, 97252) shows up in
+    // /quests/completed and may be the attunement; step 5 decides.
+    attunementQuestIds: [],
+  },
+  {
+    slug: "hyjal-summit",
+    name: "Hyjal Summit",
+    achievementIds: [62034, 64019],
+    bosses: [
+      { name: "Bandalar", criteriaIds: [230812, 234167] },
+      { name: "Ancient of Decay", criteriaIds: [230813, 234168] },
+      { name: "Time-Lost Battalion", criteriaIds: [230814, 234169] },
+      { name: "Sylvestris Dusksong", criteriaIds: [230815, 234170] },
+      { name: "Old Gloomlurker", criteriaIds: [230816, 234171] },
+      { name: "Gharalis the Abyssal", criteriaIds: [230817, 234172] },
+      { name: "Kathris the Haunted", criteriaIds: [230818, 234173] },
+      { name: "Anara Chillwind", criteriaIds: [230819, 234174] },
+      { name: "Elder Minderel", criteriaIds: [230820, 234175] },
+      { name: "Tracker Stillwind", criteriaIds: [230821, 234176] },
+      { name: "Council of Thorns", criteriaIds: [230822, 234177] },
+      { name: "Nythus the Dreambound", criteriaIds: [230823, 234178] },
+      { name: "The Wild King", criteriaIds: [230824, 234179] },
+    ],
+    attunementQuestIds: [],
+  },
+  {
     slug: "onyxias-lair",
     name: "Onyxia's Lair",
+    // "Conqueror of the Lair" has no criteria; the statistic is better anyway.
+    achievementIds: [684, 64030],
     bosses: [{ name: "Onyxia", statisticId: 1098 }],
     // 6502 Drakefire Amulet (Alliance) is confirmed in Forever; the Horde
     // chain's final quest is not. Step 5 adds both, with the attunement check.
@@ -90,7 +144,7 @@ export const FOREVER_RAIDS: {
 
 // The raid readiness is measured against ("Checked against …"). Must be a
 // FOREVER_RAIDS slug.
-export const FOREVER_TARGET_RAID = "onyxias-lair";
+export const FOREVER_TARGET_RAID = "the-barrow-deeps";
 
 // Hit / defence caps per class and role, checked against /statistics (which
 // already includes talents). Empty until step 5: no cap check is shown.

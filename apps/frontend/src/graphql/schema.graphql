@@ -304,6 +304,12 @@ type ForeverProfession {
 }
 
 type ForeverRaid {
+  """
+  True when the kills come from the raid's account-wide achievement: another
+  character on the same account may have made them, and there is no date.
+  False for the character's own kill statistics (Onyxia).
+  """
+  accountWide: Boolean!
   bosses: [ForeverRaidBoss!]!
   killedBosses: Int!
   name: String!
@@ -311,6 +317,10 @@ type ForeverRaid {
 }
 
 type ForeverRaidBoss {
+  """
+  Kills: the character's own from a statistic, or the account's from the
+  raid achievement's criterion.
+  """
   kills: Int!
   name: String!
 }

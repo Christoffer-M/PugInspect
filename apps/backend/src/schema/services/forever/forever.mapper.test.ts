@@ -13,7 +13,13 @@ import {
   mapForeverStats,
   type ForeverRules,
 } from "./forever.mapper.js";
-import type { ForeverBundle, ForeverEquipment, ForeverEquippedItem } from "./model.js";
+import type {
+  ForeverAchievementStatistics,
+  ForeverAchievements,
+  ForeverBundle,
+  ForeverEquipment,
+  ForeverEquippedItem,
+} from "./model.js";
 
 const fixture = <T>(name: string): T =>
   JSON.parse(readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8")) as T;
@@ -24,6 +30,7 @@ const bundle = (): ForeverBundle => ({
   media: fixture("character-media.json"),
   statistics: fixture("statistics.json"),
   achievement_statistics: fixture("achievements-statistics.json"),
+  achievements: fixture("achievements.json"),
   specializations: fixture("specializations.json"),
   professions: fixture("professions.json"),
   quests: fixture("quests-completed.json"),
@@ -36,8 +43,25 @@ const RULES: ForeverRules = {
   enchantableSlots: ["HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "LEGS", "FEET", "MAIN_HAND", "OFF_HAND", "RANGED"],
   raids: [
     {
+      slug: "the-barrow-deeps",
+      name: "The Barrow Deeps",
+      achievementIds: [62035, 64020],
+      bosses: [
+        { name: "Sonya Darkhallow", criteriaIds: [230800, 234181] },
+        { name: "Elder Tangleclaw", criteriaIds: [230801, 234182] },
+        { name: "Khalith the Dreadspinner", criteriaIds: [230802, 234183] },
+        { name: "Amethrax", criteriaIds: [230803, 234184] },
+        { name: "Well of Sorrow", criteriaIds: [230804, 234185] },
+        { name: "Del'lynar Songwood", criteriaIds: [230805, 234186] },
+        { name: "Chillhowl", criteriaIds: [230806, 234187] },
+        { name: "Ravus and Darlissa", criteriaIds: [230807, 234188] },
+      ],
+      attunementQuestIds: [],
+    },
+    {
       slug: "onyxias-lair",
       name: "Onyxia's Lair",
+      achievementIds: [684, 64030],
       bosses: [{ name: "Onyxia", statisticId: 1098 }],
       attunementQuestIds: [],
     },
@@ -217,15 +241,92 @@ describe("mapForeverProfessions", () => {
 });
 
 describe("mapForeverRaids", () => {
-  it("reads boss kills from the achievement statistics", () => {
-    expect(mapForeverRaids(fixture("achievements-statistics.json"), RULES.raids)).toEqual([
-      { slug: "onyxias-lair", name: "Onyxia's Lair", bosses: [{ name: "Onyxia", kills: 1 }], killedBosses: 1 },
+  const sources = () => ({
+    statistics: fixture<ForeverAchievementStatistics>("achievements-statistics.json"),
+    achievements: fixture<ForeverAchievements>("achievements.json"),
+  });
+
+  it("reads Forever raid kills from the account-wide achievement criteria", () => {
+    const [deeps] = mapForeverRaids(sources(), RULES.raids)!;
+    expect(deeps).toMatchObject({ slug: "the-barrow-deeps", killedBosses: 7, accountWide: true });
+    expect(deeps!.bosses).toEqual([
+      { name: "Sonya Darkhallow", kills: 0 },
+      { name: "Elder Tangleclaw", kills: 2 },
+      { name: "Khalith the Dreadspinner", kills: 2 },
+      { name: "Amethrax", kills: 2 },
+      { name: "Well of Sorrow", kills: 2 },
+      { name: "Del'lynar Songwood", kills: 1 },
+      { name: "Chillhowl", kills: 2 },
+      { name: "Ravus and Darlissa", kills: 1 },
     ]);
   });
 
+  it("reads Onyxia from the character's own statistic", () => {
+    const onyxia = mapForeverRaids(sources(), RULES.raids)!.find((r) => r.slug === "onyxias-lair");
+    expect(onyxia).toEqual({
+      slug: "onyxias-lair",
+      name: "Onyxia's Lair",
+      bosses: [{ name: "Onyxia", kills: 1 }],
+      killedBosses: 1,
+      accountWide: false,
+    });
+  });
+
+  it("counts a boss killed in either copy of the achievement", () => {
+    const achievements: ForeverAchievements = {
+      achievements: [
+        {
+          id: 64020,
+          achievement: { name: "Conqueror of the Deeps", id: 0 },
+          criteria: { id: 234180, is_completed: false, child_criteria: [{ id: 234187, is_completed: true, amount: 3 }] },
+        },
+        // Not one of the raid's achievements: its criteria are ignored.
+        {
+          id: 1,
+          achievement: { name: "Something else", id: 1 },
+          criteria: { id: 9, is_completed: false, child_criteria: [{ id: 230801, is_completed: true, amount: 5 }] },
+        },
+      ],
+    };
+    const [deeps] = mapForeverRaids({ ...sources(), achievements }, RULES.raids)!;
+    expect(deeps!.bosses.find((b) => b.name === "Chillhowl")?.kills).toBe(3);
+    expect(deeps!.bosses.find((b) => b.name === "Elder Tangleclaw")?.kills).toBe(0);
+    expect(deeps!.killedBosses).toBe(1);
+  });
+
+  it("counts a completed criterion without an amount as one kill", () => {
+    const achievements: ForeverAchievements = {
+      achievements: [
+        {
+          id: 62035,
+          achievement: { name: "Conqueror of the Deeps", id: 0 },
+          criteria: { id: 230799, is_completed: false, child_criteria: [{ id: 230800, is_completed: true }] },
+        },
+      ],
+    };
+    const [deeps] = mapForeverRaids({ ...sources(), achievements }, RULES.raids)!;
+    expect(deeps!.bosses[0]).toEqual({ name: "Sonya Darkhallow", kills: 1 });
+  });
+
   it("reads an unlisted boss as zero kills", () => {
-    const [raid] = mapForeverRaids({ categories: [] }, RULES.raids);
-    expect(raid).toMatchObject({ killedBosses: 0, bosses: [{ name: "Onyxia", kills: 0 }] });
+    const raids = mapForeverRaids({ statistics: { categories: [] }, achievements: {} }, RULES.raids)!;
+    expect(raids.map((r) => r.killedBosses)).toEqual([0, 0]);
+  });
+
+  it("leaves out a raid whose endpoint is missing, and is null when none is left", () => {
+    expect(mapForeverRaids({ statistics: sources().statistics }, RULES.raids)!.map((r) => r.slug)).toEqual(["onyxias-lair"]);
+    expect(mapForeverRaids({ achievements: sources().achievements }, RULES.raids)!.map((r) => r.slug)).toEqual([
+      "the-barrow-deeps",
+    ]);
+    expect(mapForeverRaids({}, RULES.raids)).toBeNull();
+  });
+
+  it("ships both Tier 1 raids with criteria for every boss", () => {
+    const deeps = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "the-barrow-deeps");
+    const hyjal = DEFAULT_FOREVER_RULES.raids.find((r) => r.slug === "hyjal-summit");
+    expect(deeps?.bosses).toHaveLength(8);
+    expect(hyjal?.bosses).toHaveLength(13);
+    for (const boss of [...deeps!.bosses, ...hyjal!.bosses]) expect(boss.criteriaIds).toHaveLength(2);
   });
 });
 
@@ -299,7 +400,7 @@ describe("deriveReadiness", () => {
   it("checks attunement against completed quests when quest ids are configured", () => {
     const rules: ForeverRules = {
       ...RULES,
-      raids: [{ ...RULES.raids[0]!, attunementQuestIds: [6502, 6602] }],
+      raids: RULES.raids.map((r) => (r.slug === "onyxias-lair" ? { ...r, attunementQuestIds: [6502, 6602] } : r)),
     };
     // The sample has 6502 Drakefire Amulet.
     const done = deriveReadiness({ className: "Warrior", spec: null, gear: null, stats: null, quests: fixture("quests-completed.json") }, rules);

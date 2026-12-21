@@ -469,16 +469,31 @@ export function renderForeverConfig(input: {
 }): string {
   const slugs = new Set<string>();
   const statisticIds = new Set<number>();
+  const criteriaIds = new Set<number>();
   for (const raid of input.raids) {
     if (slugs.has(raid.slug)) throw new Error(`FOREVER_RAIDS: duplicate slug ${raid.slug}`);
     slugs.add(raid.slug);
     if (raid.bosses.length === 0) throw new Error(`FOREVER_RAIDS: ${raid.slug} has no bosses`);
     for (const boss of raid.bosses) {
-      // One statistic credited to two bosses would double-count a kill.
-      if (statisticIds.has(boss.statisticId)) {
-        throw new Error(`FOREVER_RAIDS: statistic ${boss.statisticId} is used twice`);
+      const criteria = boss.criteriaIds ?? [];
+      if (boss.statisticId === undefined && criteria.length === 0) {
+        throw new Error(`FOREVER_RAIDS: ${raid.slug} boss ${boss.name} has neither a statisticId nor criteriaIds`);
       }
-      statisticIds.add(boss.statisticId);
+      // One id credited to two bosses would double-count a kill.
+      if (boss.statisticId !== undefined) {
+        if (statisticIds.has(boss.statisticId)) {
+          throw new Error(`FOREVER_RAIDS: statistic ${boss.statisticId} is used twice`);
+        }
+        statisticIds.add(boss.statisticId);
+      }
+      for (const id of criteria) {
+        if (criteriaIds.has(id)) throw new Error(`FOREVER_RAIDS: criterion ${id} is used twice`);
+        criteriaIds.add(id);
+      }
+      // Criteria are only looked up inside the raid's own achievements.
+      if (criteria.length > 0 && raid.achievementIds.length === 0) {
+        throw new Error(`FOREVER_RAIDS: ${raid.slug} reads criteria but lists no achievementIds`);
+      }
     }
   }
   if (!slugs.has(input.targetRaid)) {
@@ -499,7 +514,10 @@ export function renderForeverConfig(input: {
 export type ForeverRaidConfig = {
   slug: string;
   name: string;
-  bosses: { name: string; statisticId: number }[];
+  /** The raid's account-wide "Conqueror of …" achievement ids (both copies). */
+  achievementIds: number[];
+  /** Read from the statistic (own kills) or else the achievement criteria (account-wide). */
+  bosses: { name: string; statisticId?: number; criteriaIds?: number[] }[];
   /** Any one of these quest ids completes the attunement. Empty = no check. */
   attunementQuestIds: number[];
 };

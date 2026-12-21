@@ -17,6 +17,7 @@ const SAMPLES: Record<string, string> = {
   "/character-media": "character-media.json",
   "/statistics": "statistics.json",
   "/achievements/statistics": "achievements-statistics.json",
+  "/achievements": "achievements.json",
   "/specializations": "specializations.json",
   "/professions": "professions.json",
   "/quests/completed": "quests-completed.json",
@@ -85,7 +86,7 @@ describe("ForeverService.getCharacter", () => {
     expect(found?.slug).toBe(name);
     const urls = fetchMock.mock.calls.map(([u]) => new URL(String(u)));
     const profileCalls = urls.filter((u) => u.pathname.startsWith("/profile/"));
-    expect(profileCalls).toHaveLength(8);
+    expect(profileCalls).toHaveLength(9);
     for (const u of profileCalls) {
       expect(u.pathname.startsWith(`/profile/wow/character/${name}`)).toBe(true);
       expect(u.searchParams.get("namespace")).toBe("profile-forever-eu");
@@ -101,7 +102,7 @@ describe("ForeverService.getCharacter", () => {
     const [key, , snapshots] = vi.mocked(persistForeverSnapshots).mock.calls[0]!;
     expect(key).toEqual({ region: "eu", name });
     expect(snapshots.map((s) => s.kind).sort()).toEqual(
-      ["achievement_statistics", "equipment", "media", "professions", "profile", "quests", "specializations", "statistics"]
+      ["achievement_statistics", "achievements", "equipment", "media", "professions", "profile", "quests", "specializations", "statistics"]
     );
   });
 

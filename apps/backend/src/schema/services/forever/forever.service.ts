@@ -22,6 +22,7 @@ const ENDPOINTS: Record<ForeverSnapshotKind, string> = {
   media: "/character-media",
   statistics: "/statistics",
   achievement_statistics: "/achievements/statistics",
+  achievements: "/achievements",
   specializations: "/specializations",
   professions: "/professions",
   quests: "/quests/completed",

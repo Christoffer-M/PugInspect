@@ -345,6 +345,12 @@ export type ForeverProfession = {
 
 export type ForeverRaid = {
   __typename?: 'ForeverRaid';
+  /**
+   * True when the kills come from the raid's account-wide achievement: another
+   * character on the same account may have made them, and there is no date.
+   * False for the character's own kill statistics (Onyxia).
+   */
+  accountWide: Scalars['Boolean']['output'];
   bosses: Array<ForeverRaidBoss>;
   killedBosses: Scalars['Int']['output'];
   name: Scalars['String']['output'];
@@ -353,6 +359,10 @@ export type ForeverRaid = {
 
 export type ForeverRaidBoss = {
   __typename?: 'ForeverRaidBoss';
+  /**
+   * Kills: the character's own from a statistic, or the account's from the
+   * raid achievement's criterion.
+   */
   kills: Scalars['Int']['output'];
   name: Scalars['String']['output'];
 };

@@ -1,0 +1,285 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/achievements?namespace=profile-forever-eu"
+    }
+  },
+  "total_quantity": 15,
+  "total_points": 1,
+  "achievements": [
+    {
+      "id": 62034,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/62034?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Conqueror of the Wilds",
+        "id": 62034
+      },
+      "criteria": {
+        "id": 230811,
+        "is_completed": false,
+        "child_criteria": [
+          {
+            "id": 230812,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230813,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230814,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230815,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230816,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230817,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230818,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230819,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230820,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230821,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230822,
+            "is_completed": false
+          },
+          {
+            "id": 230823,
+            "is_completed": false
+          },
+          {
+            "id": 230824,
+            "is_completed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 62035,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/62035?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Conqueror of the Deeps",
+        "id": 62035
+      },
+      "criteria": {
+        "id": 230799,
+        "is_completed": false,
+        "child_criteria": [
+          {
+            "id": 230806,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230801,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230802,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230804,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230803,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 230805,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230807,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 230800,
+            "is_completed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 684,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/684?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Conqueror of the Lair",
+        "id": 684
+      },
+      "criteria": {
+        "id": 230797,
+        "is_completed": true
+      },
+      "completed_timestamp": 1797109680000
+    },
+    {
+      "id": 62356,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/62356?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Explore Mount Hyjal",
+        "id": 62356
+      },
+      "criteria": {
+        "id": 232132,
+        "is_completed": true,
+        "child_criteria": [
+          {
+            "id": 232133,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232134,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232135,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232136,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232137,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232138,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232139,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232140,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 232141,
+            "amount": 1,
+            "is_completed": true
+          }
+        ]
+      },
+      "completed_timestamp": 1796064819000
+    },
+    {
+      "id": 64020,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/64020?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Conqueror of the Deeps",
+        "id": 64020
+      },
+      "criteria": {
+        "id": 234180,
+        "is_completed": false,
+        "child_criteria": [
+          {
+            "id": 234187,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 234182,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 234183,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 234185,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 234184,
+            "amount": 2,
+            "is_completed": true
+          },
+          {
+            "id": 234186,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 234188,
+            "amount": 1,
+            "is_completed": true
+          },
+          {
+            "id": 234181,
+            "is_completed": false
+          }
+        ]
+      }
+    }
+  ],
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  }
+}

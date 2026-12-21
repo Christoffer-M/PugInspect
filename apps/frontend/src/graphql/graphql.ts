@@ -345,6 +345,12 @@ export type ForeverProfession = {
 
 export type ForeverRaid = {
   __typename?: 'ForeverRaid';
+  /**
+   * True when the kills come from the raid's account-wide achievement: another
+   * character on the same account may have made them, and there is no date.
+   * False for the character's own kill statistics (Onyxia).
+   */
+  accountWide: Scalars['Boolean']['output'];
   bosses: Array<ForeverRaidBoss>;
   killedBosses: Scalars['Int']['output'];
   name: Scalars['String']['output'];
@@ -353,6 +359,10 @@ export type ForeverRaid = {
 
 export type ForeverRaidBoss = {
   __typename?: 'ForeverRaidBoss';
+  /**
+   * Kills: the character's own from a statistic, or the account's from the
+   * raid achievement's criterion.
+   */
   kills: Scalars['Int']['output'];
   name: Scalars['String']['output'];
 };
@@ -960,7 +970,7 @@ export type ForeverCharacterQueryVariables = Exact<{
 }>;
 
 
-export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, totalPoints: number, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', filledSlots: number, totalSlots: number, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, itemId: number, name: string, quality: string, iconUrl?: string | null, enchantable: boolean, enchant?: string | null }>, tierSets: Array<{ __typename?: 'ForeverTierSet', name: string, equippedCount: number }> } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', targetRaid: string, levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, gaps: number, missing: Array<string> }> } } | null };
+export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, totalPoints: number, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', filledSlots: number, totalSlots: number, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, itemId: number, name: string, quality: string, iconUrl?: string | null, enchantable: boolean, enchant?: string | null }>, tierSets: Array<{ __typename?: 'ForeverTierSet', name: string, equippedCount: number }> } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', targetRaid: string, levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, gaps: number, missing: Array<string> }> } } | null };
 
 export type MythicPlusSpecStatsQueryVariables = Exact<{
   zoneId?: InputMaybe<Scalars['Int']['input']>;
@@ -1426,6 +1436,7 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
       slug
       name
       killedBosses
+      accountWide
       bosses {
         name
         kills

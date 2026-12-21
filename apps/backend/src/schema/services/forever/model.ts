@@ -110,6 +110,25 @@ export interface ForeverAchievementStatistics {
   categories?: ForeverStatisticCategory[];
 }
 
+/** /achievements: account-wide, so another character on the account may have
+ *  earned a criterion. Only the fields the raids panel reads. */
+export interface ForeverAchievementCriterion {
+  id: number;
+  is_completed: boolean;
+  /** Times the criterion was met (boss kills); missing when never met. */
+  amount?: number;
+  child_criteria?: ForeverAchievementCriterion[];
+}
+
+export interface ForeverAchievements {
+  achievements?: {
+    id: number;
+    achievement: Named;
+    criteria?: ForeverAchievementCriterion;
+    completed_timestamp?: number;
+  }[];
+}
+
 export interface ForeverTalentTree {
   specialization: Named;
   specialization_name?: string;
@@ -144,6 +163,7 @@ export interface ForeverSnapshotData {
   media: ForeverMedia;
   statistics: ForeverStatistics;
   achievement_statistics: ForeverAchievementStatistics;
+  achievements: ForeverAchievements;
   specializations: ForeverSpecializations;
   professions: ForeverProfessions;
   quests: ForeverCompletedQuests;

@@ -21,6 +21,8 @@ import {
   type ForeverRaidConfig,
 } from "../../../generated/foreverConfig.js";
 import type {
+  ForeverAchievementCriterion,
+  ForeverAchievements,
   ForeverAchievementStatistics,
   ForeverBundle,
   ForeverCompletedQuests,
@@ -194,21 +196,55 @@ function collectStatistics(categories: ForeverStatisticCategory[] | undefined, i
   }
 }
 
-/** Boss kills from /achievements/statistics ("Dungeons & Raids" → "Boss Kills").
- *  Matched by statistic id wherever it sits, so a category rename can't blank
- *  the panel. Only killed bosses are listed upstream: absent means 0. */
-export function mapForeverRaids(stats: ForeverAchievementStatistics, raids: ForeverRaidConfig[]): ForeverRaid[] {
+/** Criterion id → kills, from the listed achievements' child criteria. A
+ *  completed criterion without an amount counts as one kill. */
+function collectCriteria(achievements: ForeverAchievements, achievementIds: number[], into: Map<number, number>) {
+  const wanted = new Set(achievementIds);
+  const walk = (c: ForeverAchievementCriterion | undefined) => {
+    if (!c) return;
+    const kills = c.is_completed ? Math.max(c.amount ?? 1, 1) : 0;
+    into.set(c.id, Math.max(into.get(c.id) ?? 0, kills));
+    c.child_criteria?.forEach(walk);
+  };
+  for (const a of achievements.achievements ?? []) if (wanted.has(a.id)) walk(a.criteria);
+}
+
+/** Boss kills per raid, from two sources (see FOREVER_RAIDS):
+ *  - a statistic in /achievements/statistics: the character's own kills,
+ *    matched by id wherever it sits, so a category rename can't blank it;
+ *  - the raid achievement's criteria in /achievements: account-wide, and the
+ *    two copies of each achievement are merged (killed in either counts).
+ *  A raid whose source endpoint is missing is left out; null if none is left. */
+export function mapForeverRaids(
+  sources: { statistics?: ForeverAchievementStatistics; achievements?: ForeverAchievements },
+  raids: ForeverRaidConfig[]
+): ForeverRaid[] | null {
   const quantities = new Map<number, number>();
-  collectStatistics(stats.categories, quantities);
-  return raids.map((raid) => {
-    const bosses = raid.bosses.map((b) => ({ name: b.name, kills: Math.round(quantities.get(b.statisticId) ?? 0) }));
-    return {
+  if (sources.statistics) collectStatistics(sources.statistics.categories, quantities);
+  const out: ForeverRaid[] = [];
+  for (const raid of raids) {
+    const usesStatistics = raid.bosses.some((b) => b.statisticId !== undefined);
+    const usesCriteria = raid.bosses.some((b) => b.statisticId === undefined);
+    if ((usesStatistics && !sources.statistics) || (usesCriteria && !sources.achievements)) continue;
+
+    const criteria = new Map<number, number>();
+    if (usesCriteria) collectCriteria(sources.achievements!, raid.achievementIds, criteria);
+    const bosses = raid.bosses.map((b) => ({
+      name: b.name,
+      kills:
+        b.statisticId !== undefined
+          ? Math.round(quantities.get(b.statisticId) ?? 0)
+          : Math.max(0, ...(b.criteriaIds ?? []).map((id) => criteria.get(id) ?? 0)),
+    }));
+    out.push({
       slug: raid.slug,
       name: raid.name,
       bosses,
       killedBosses: bosses.filter((b) => b.kills > 0).length,
-    };
-  });
+      accountWide: usesCriteria,
+    });
+  }
+  return out.length > 0 ? out : null;
 }
 
 export function mapForeverStats(statistics: ForeverStatistics): ForeverStats {
@@ -342,7 +378,7 @@ export function mapForeverCharacter(
     build,
     gear,
     professions: bundle.professions ? mapForeverProfessions(bundle.professions, rules.professionCap) : null,
-    raids: bundle.achievement_statistics ? mapForeverRaids(bundle.achievement_statistics, rules.raids) : null,
+    raids: mapForeverRaids({ statistics: bundle.achievement_statistics, achievements: bundle.achievements }, rules.raids),
     stats,
     readiness: deriveReadiness(
       { className, spec: build?.spec ?? null, gear, stats, quests: bundle.quests ?? null },
