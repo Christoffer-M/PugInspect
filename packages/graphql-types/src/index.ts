@@ -333,7 +333,7 @@ export type ForeverGearItem = {
   enchantable: Scalars['Boolean']['output'];
   iconUrl?: Maybe<Scalars['String']['output']>;
   itemId: Scalars['Int']['output'];
-  /** Null when neither Blizzard nor Wowhead could name it. */
+  /** Null for an item too new to be in our copy of the game's item table. */
   itemLevel?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
   /** Blizzard quality token: RARE, EPIC, … */

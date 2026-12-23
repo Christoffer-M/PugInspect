@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { getDb } from "./index.js";
 import { foreverCharacters, foreverItemLevels, foreverSnapshots } from "./schema.js";
 import type { ForeverProfile, ForeverSnapshotKind } from "../schema/services/forever/model.js";
@@ -98,9 +98,9 @@ export async function persistForeverSnapshots(
   }
 }
 
-export type ForeverItemLevel = { itemId: number; level: number; source: "blizzard" | "wowhead" };
+export type ForeverItemLevel = { itemId: number; level: number };
 
-/** Saved item levels for the ids we have. A DB failure reads as "none saved". */
+/** Saved item levels for the given ids. A DB failure reads as "none saved". */
 export async function readForeverItemLevels(itemIds: number[]): Promise<Map<number, number>> {
   if (itemIds.length === 0) return new Map();
   try {
@@ -110,22 +110,33 @@ export async function readForeverItemLevels(itemIds: number[]): Promise<Map<numb
       .where(inArray(foreverItemLevels.itemId, itemIds));
     return new Map(rows.map((r) => [r.itemId, r.level]));
   } catch (err) {
-    logger.error("DB cache read failed (forever item levels)", { error: String(err) });
+    logger.error("DB read failed (forever item levels)", { error: String(err) });
     return new Map();
   }
 }
 
-/** Non-fatal like every cache write here. */
+/** When the item table was last loaded; null when it never was. */
+export async function foreverItemLevelsUpdatedAt(): Promise<Date | null> {
+  const [row] = await getDb().select({ at: max(foreverItemLevels.updatedAt) }).from(foreverItemLevels);
+  return row?.at ?? null;
+}
+
+/** Rows per INSERT: Postgres takes at most 65,535 parameters in one statement. */
+const ITEM_LEVEL_BATCH = 5_000;
+
+/** Upserts the whole item table in one transaction, so a failure half-way
+ *  can't leave it looking fresh. Throws: the refresh job logs and retries. */
 export async function persistForeverItemLevels(items: ForeverItemLevel[]): Promise<void> {
-  try {
-    await getDb()
-      .insert(foreverItemLevels)
-      .values(items)
-      .onConflictDoUpdate({
-        target: foreverItemLevels.itemId,
-        set: { level: sql`excluded.level`, source: sql`excluded.source`, fetchedAt: sql`excluded.fetched_at` },
-      });
-  } catch (err) {
-    logger.error("DB cache write failed (forever item levels)", { error: String(err) });
-  }
+  const updatedAt = new Date();
+  await getDb().transaction(async (tx) => {
+    for (let i = 0; i < items.length; i += ITEM_LEVEL_BATCH) {
+      await tx
+        .insert(foreverItemLevels)
+        .values(items.slice(i, i + ITEM_LEVEL_BATCH).map((it) => ({ ...it, updatedAt })))
+        .onConflictDoUpdate({
+          target: foreverItemLevels.itemId,
+          set: { level: sql`excluded.level`, updatedAt: sql`excluded.updated_at` },
+        });
+    }
+  });
 }

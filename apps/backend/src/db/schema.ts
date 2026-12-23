@@ -361,15 +361,14 @@ export const foreverSnapshots = pgTable(
   (t) => [uniqueIndex("forever_snapshots_character_kind_unique").on(t.characterId, t.kind)]
 );
 
-/** Item level per Forever item id. Equipment responses carry none, so each item
- *  is looked up once and shared by every character that wears it. Pruned after
- *  30 days like any upstream data, which also picks up levels a patch changed. */
+/** Item level per Forever item id, for every item in the game. Equipment
+ *  responses carry none, so the backend loads the client's item table daily
+ *  (forever/itemLevels.ts). Game files, not API data: the retention prune skips
+ *  it, so the levels survive a long outage of the source. */
 export const foreverItemLevels = pgTable("forever_item_levels", {
   itemId: integer("item_id").primaryKey(),
   level: integer("level").notNull(),
-  /** "blizzard" or "wowhead" */
-  source: varchar("source", { length: 16 }).notNull(),
-  fetchedAt: timestamp("fetched_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 // ---------------------------------------------------------------------------

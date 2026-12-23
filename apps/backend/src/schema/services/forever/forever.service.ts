@@ -1,14 +1,13 @@
 import { trace } from "@opentelemetry/api";
 import { GraphQLError } from "graphql";
 import { BlizzardService } from "../blizzard/blizzard.services.js";
-import { persistForeverSnapshots, readForeverSnapshots, type ForeverKey, type ForeverSnapshotRow } from "../../../db/forever.js";
+import { persistForeverSnapshots, readForeverItemLevels, readForeverSnapshots, type ForeverKey, type ForeverSnapshotRow } from "../../../db/forever.js";
 import { createLogger } from "../../utils/logger.js";
 import { dedupeInFlight } from "../../utils/helpers.js";
 import { markCache, markStale, withSpan } from "../../utils/spans.js";
 import { isMissingCharacter, markMissingCharacter } from "../../utils/missingCharacters.js";
 import { VALID_REGIONS } from "../../utils/regions.js";
 import { GEAR_SLOTS } from "./forever.mapper.js";
-import { resolveForeverItemLevels } from "./itemLevels.js";
 import type { ForeverBundle, ForeverProfile, ForeverSnapshotData, ForeverSnapshotKind } from "./model.js";
 
 const logger = createLogger({ service: "Forever" });
@@ -85,7 +84,7 @@ export class ForeverService {
     const cached = await readForeverSnapshots(key);
     if (cached.some((r) => r.kind === "profile" && !r.expired)) {
       markCache("forever", "hit");
-      return { bundle: await this.withItemLevels(bundleFromRows(cached)!, region), slug };
+      return { bundle: await this.withItemLevels(bundleFromRows(cached)!), slug };
     }
     markCache("forever", "miss");
 
@@ -95,16 +94,16 @@ export class ForeverService {
     }
 
     const bundle = await dedupeInFlight(this.inFlight, `${region}:${slug}`, () => this.fetchBundle(key));
-    return bundle ? { bundle: await this.withItemLevels(bundle, region), slug } : null;
+    return bundle ? { bundle: await this.withItemLevels(bundle), slug } : null;
   }
 
-  /** Runs on cached bundles too, so a level that failed last time is picked up
-   *  without waiting for the next gear refresh. */
-  private static async withItemLevels(bundle: ForeverBundle, region: string): Promise<ForeverBundle> {
-    const ids = (bundle.equipment?.equipped_items ?? [])
-      .filter((it) => GEAR_SLOTS.includes(it.slot.type))
-      .map((it) => it.item.id);
-    return { ...bundle, itemLevels: await resolveForeverItemLevels(ids, region) };
+  /** Added on read, not stored with the snapshot, so cached characters pick up
+   *  a refreshed item table. Blizzard's own level wins if it ever sends one. */
+  private static async withItemLevels(bundle: ForeverBundle): Promise<ForeverBundle> {
+    const items = (bundle.equipment?.equipped_items ?? []).filter((it) => GEAR_SLOTS.includes(it.slot.type));
+    const itemLevels = await readForeverItemLevels(items.map((it) => it.item.id));
+    for (const it of items) if (it.level) itemLevels.set(it.item.id, it.level.value);
+    return { ...bundle, itemLevels };
   }
 
   private static async fetchBundle(key: ForeverKey): Promise<ForeverBundle | null> {

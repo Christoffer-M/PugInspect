@@ -1,127 +1,97 @@
-import { trace } from "@opentelemetry/api";
-import { BlizzardService } from "../blizzard/blizzard.services.js";
-import { persistForeverItemLevels, readForeverItemLevels, type ForeverItemLevel } from "../../../db/forever.js";
-import { dedupeInFlight } from "../../utils/helpers.js";
+import { foreverItemLevelsUpdatedAt, persistForeverItemLevels, type ForeverItemLevel } from "../../../db/forever.js";
 import { createLogger } from "../../utils/logger.js";
 import { withSpan } from "../../utils/spans.js";
 
 const logger = createLogger({ service: "ForeverItemLevels" });
 
-// The page waits for this, and works without it: a slow source costs a few
-// seconds once, then the retry pause below keeps it off the next views.
-const REQUEST_TIMEOUT_MS = 4_000;
-const LOOKUP_BUDGET_MS = 8_000;
-const CONCURRENCY = 4;
-
-/** How long an item neither source could answer is left alone. In-process and
- *  short: a failure is usually an outage, never a fact worth storing. */
-const RETRY_AFTER_MS = 15 * 60 * 1000;
-const MAX_FAILED = 10_000;
-const failedUntil = new Map<number, number>();
-
-const inFlight = new Map<string, Promise<ForeverItemLevel | null>>();
-
-/** Test seam: production waits the pause out. */
-export function clearFailedItemLevels(): void {
-  failedUntil.clear();
-}
-
-function markFailed(itemId: number): void {
-  if (failedUntil.size >= MAX_FAILED) failedUntil.delete(failedUntil.keys().next().value!);
-  failedUntil.set(itemId, Date.now() + RETRY_AFTER_MS);
-}
-
-const isLevel = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
-
-/** Wowhead's tooltip JSON carries the level only inside its HTML:
- *  `Item Level <!--ilvl-->63`. */
-export function parseWowheadItemLevel(body: unknown): number | null {
-  const html = (body as { tooltip?: unknown } | null)?.tooltip;
-  if (typeof html !== "string") return null;
-  const level = Number(/Item Level\s*(\d+)/i.exec(html.replace(/<[^>]*>/g, ""))?.[1]);
-  return isLevel(level) ? level : null;
-}
-
-async function fetchJson(url: string, deadline: AbortSignal, headers?: Record<string, string>): Promise<unknown> {
-  const res = await fetch(url, {
-    headers,
-    signal: AbortSignal.any([deadline, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
-  });
-  if (!res.ok) throw new Error(`${res.status}`);
-  return res.json();
-}
-
-/** Blizzard first, then Wowhead. Both only in their Forever data: the same item
- *  id has another level in Classic (18406 is 65 here and 74 there). */
-async function fetchItemLevel(
-  itemId: number,
-  region: string,
-  token: string | null,
-  deadline: AbortSignal
-): Promise<ForeverItemLevel | null> {
-  if (token) {
-    try {
-      const item = (await fetchJson(
-        `https://${region}.api.blizzard.com/data/wow/item/${itemId}?namespace=static-forever-${region}&locale=en_US`,
-        deadline,
-        { Authorization: `Bearer ${token}` }
-      )) as { level?: unknown };
-      if (isLevel(item?.level)) return { itemId, level: item.level, source: "blizzard" };
-    } catch {
-      // Most Forever items 404 here, so this is the normal path to Wowhead.
-    }
-  }
-  try {
-    const level = parseWowheadItemLevel(
-      await fetchJson(`https://nether.wowhead.com/forever/tooltip/item/${itemId}`, deadline)
-    );
-    if (level !== null) return { itemId, level, source: "wowhead" };
-  } catch {
-    // Counted and logged by the caller.
-  }
-  return null;
-}
-
 /**
- * Item id → item level for as many of the ids as can be found. Equipment
- * carries no level, so each item is looked up once and saved for every
- * character that wears it. Never throws: a missing id is a level we don't know.
+ * The client's item table for the newest Forever build (`wowf`), from wago.tools,
+ * whose llms.txt asks automated clients to use exactly these CSV downloads and
+ * to reuse a copy rather than fetch it again. `useHotfixes` is not optional:
+ * without it most raid and dungeon gear is missing (3 of 17 items on our test
+ * character), because Blizzard ships those items as server hotfixes.
  */
-export async function resolveForeverItemLevels(itemIds: number[], region: string): Promise<Map<number, number>> {
-  const ids = [...new Set(itemIds)];
-  const levels = await readForeverItemLevels(ids);
+const ITEM_TABLE_URL = "https://wago.tools/db2/ItemSparse/csv?product=wowf&useHotfixes=1";
+const DOWNLOAD_TIMEOUT_MS = 60_000;
 
-  const now = Date.now();
-  const queue = ids.filter((id) => !levels.has(id) && (failedUntil.get(id) ?? 0) <= now);
-  if (queue.length === 0) return levels;
+/** The real table has about 26,000 items. Far fewer means a broken export. */
+const MIN_ITEMS = 10_000;
 
-  await withSpan("forever.item_levels", { "app.forever.item_level_lookups": queue.length }, async () => {
-    const token = await BlizzardService.getToken().catch(() => null);
-    const deadline = AbortSignal.timeout(LOOKUP_BUDGET_MS);
-    const found: ForeverItemLevel[] = [];
-    const missed: number[] = [];
+// Hotfixes land between builds, so daily rather than per build. The hourly
+// check is only a retry after a failure: a fresh table makes it a no-op, and so
+// does a restart.
+const REFRESH_AFTER_MS = 23 * 60 * 60 * 1000;
+const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-    const worker = async () => {
-      for (let id = queue.shift(); id !== undefined && !deadline.aborted; id = queue.shift()) {
-        const itemId = id;
-        const hit = await dedupeInFlight(inFlight, String(itemId), () =>
-          fetchItemLevel(itemId, region, token, deadline)
-        );
-        if (hit) {
-          failedUntil.delete(itemId);
-          found.push(hit);
-        } else {
-          markFailed(itemId);
-          missed.push(itemId);
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+/** Rows of an RFC 4180 CSV. Item descriptions hold commas, quotes and line
+ *  breaks, so splitting on either would shift the columns. */
+export function* parseCsv(text: string): Generator<string[]> {
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n") {
+      row.push(field);
+      yield row;
+      row = [];
+      field = "";
+    } else if (c !== "\r") field += c;
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    yield row;
+  }
+}
 
-    for (const f of found) levels.set(f.itemId, f.level);
-    if (found.length > 0) await persistForeverItemLevels(found);
-    trace.getActiveSpan()?.setAttribute("app.forever.item_level_misses", missed.length);
-    if (missed.length > 0) logger.warn("Forever item levels not found (non-fatal)", { region, itemIds: missed });
-  });
-  return levels;
+/** Item id and level from the ItemSparse export; throws if it isn't one. */
+export function parseItemLevels(csv: string): ForeverItemLevel[] {
+  const rows = parseCsv(csv);
+  const header = (rows.next().value as string[] | undefined) ?? [];
+  const idColumn = header.indexOf("ID");
+  const levelColumn = header.indexOf("ItemLevel");
+  if (idColumn < 0 || levelColumn < 0) throw new Error("Item table has no ID or ItemLevel column");
+
+  const levels = new Map<number, number>();
+  for (const row of rows) {
+    const itemId = Number(row[idColumn]);
+    const level = Number(row[levelColumn]);
+    if (Number.isInteger(itemId) && itemId > 0 && Number.isInteger(level) && level > 0) levels.set(itemId, level);
+  }
+  return [...levels].map(([itemId, level]) => ({ itemId, level }));
+}
+
+/** Downloads the table unless ours is fresh. Never throws, and never deletes:
+ *  after a failure the page keeps using the levels it has. */
+export async function refreshForeverItemLevels(): Promise<void> {
+  try {
+    const updatedAt = await foreverItemLevelsUpdatedAt();
+    if (updatedAt && Date.now() - updatedAt.getTime() < REFRESH_AFTER_MS) return;
+
+    await withSpan("forever.item_levels", {}, async () => {
+      const res = await fetch(ITEM_TABLE_URL, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`Item table download failed: ${res.status}`);
+      const items = parseItemLevels(await res.text());
+      if (items.length < MIN_ITEMS) throw new Error(`Item table has only ${items.length} items`);
+      await persistForeverItemLevels(items);
+      logger.info("Forever item levels refreshed", { items: items.length });
+    });
+  } catch (error) {
+    logger.error("Forever item level refresh failed, keeping the saved levels", { error: String(error) });
+  }
+}
+
+export function startForeverItemLevelRefresh(): void {
+  void refreshForeverItemLevels();
+  setInterval(() => void refreshForeverItemLevels(), CHECK_INTERVAL_MS).unref();
 }

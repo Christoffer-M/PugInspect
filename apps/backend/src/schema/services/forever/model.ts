@@ -4,7 +4,7 @@
 //
 // What differs from retail: no realm anywhere (characters are `first-surname`
 // per region), no active_spec, no item level on the profile or on any item
-// (itemLevels.ts looks those up elsewhere).
+// (itemLevels.ts loads those from the game's own item table).
 // ---------------------------------------------------------------------------
 
 interface Link {
@@ -53,6 +53,8 @@ export interface ForeverEquippedItem {
   item: { id: number };
   slot: Typed;
   name: string;
+  /** Not sent for Forever as of 2026-12. Retail has it; read it if it appears. */
+  level?: { value: number };
   quality: Typed;
   media: { key: Link; id: number };
   item_class?: Named;

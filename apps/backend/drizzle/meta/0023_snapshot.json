@@ -1,5 +1,5 @@
 {
-  "id": "def88396-b918-485f-8f76-ed514298825e",
+  "id": "6e8d7cfb-c14d-41e8-9e6b-c394529397d0",
   "prevId": "1d4c49da-0c2b-498a-94df-f135300fe962",
   "version": "7",
   "dialect": "postgresql",
@@ -1322,14 +1322,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source": {
-          "name": "source",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fetched_at": {
-          "name": "fetched_at",
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,

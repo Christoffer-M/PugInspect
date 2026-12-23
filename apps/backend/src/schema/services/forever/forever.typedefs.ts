@@ -115,7 +115,7 @@ export const foreverTypedefs = gql`
     quality: String!
     iconUrl: String
     """
-    Null when neither Blizzard nor Wowhead could name it.
+    Null for an item too new to be in our copy of the game's item table.
     """
     itemLevel: Int
     """

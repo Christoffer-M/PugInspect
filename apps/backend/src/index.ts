@@ -9,6 +9,7 @@ import {
 } from "./schema/services/mythicPlusStats/mythicPlusStats.services.js";
 import characterResolvers from "./schema/character/character.resolvers.js";
 import { foreverTypedefs } from "./schema/services/forever/forever.typedefs.js";
+import { startForeverItemLevelRefresh } from "./schema/services/forever/itemLevels.js";
 import foreverResolvers from "./schema/services/forever/forever.resolvers.js";
 import { config } from "./config/index.js";
 import { initDb } from "./db/index.js";
@@ -132,6 +133,8 @@ logger.info("Database ready");
 const isLocal = process.env.NODE_ENV !== "production";
 // Not a crawl: two requests an hour, and without it no rating has a colour.
 startScoreTierRefresh();
+// Likewise: one download a day, and without it Forever has no item levels.
+startForeverItemLevelRefresh();
 if (isLocal) logger.info("Local run — scheduled crawls disabled");
 else {
   startMythicPlusStatsRefresh();

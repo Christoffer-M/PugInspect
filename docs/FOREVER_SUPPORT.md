@@ -358,22 +358,30 @@ gear and profile mappers would have needed Forever branches anyway.
 
 ## Item level and GearScore
 
-Added 2026-12-23. Equipment names items without their level, so
-`forever/itemLevels.ts` looks each item up once, in this order:
+Added 2026-12-23. Retail sends `level` on every equipped item; Forever leaves
+it out, and Blizzard's item endpoint knew 3 of 17 items on our test character.
+So `forever/itemLevels.ts` loads the levels from the game's own item table:
 
-1. `forever_item_levels`, our own table, keyed on item id;
-2. Blizzard `/data/wow/item/{id}` in `static-forever-{region}` (`level`);
-3. Wowhead's Forever tooltip, `nether.wowhead.com/forever/tooltip/item/{id}`:
-   JSON whose `tooltip` HTML says `Item Level 63`. Unofficial and undocumented.
+- **Source.** The `ItemSparse` table of the newest `wowf` build, as a CSV from
+  wago.tools (`/db2/ItemSparse/csv?product=wowf&useHotfixes=1`, about 26,000
+  items, 7 MB). Their `llms.txt` and `robots.txt` allow automated use of these
+  CSVs and ask clients to reuse a copy.
+- **`useHotfixes=1` is required.** Without it only 3 of the 17 items are there;
+  with it all 17, at the levels Wowhead's Forever tooltips show.
+- **Once a day**, into `forever_item_levels`. Page views only read our table. A
+  failed download is retried hourly and the saved levels stay. The table is game
+  files, not API data, so the 30-day prune leaves it alone.
+- **A fixed level per id works here, not on retail**, where one item id drops at
+  many levels.
+- **Never use Classic data.** Ids are shared but levels differ: Onyxia Blood
+  Talisman (18406) is 65 in Forever and 74 in Classic.
+- **If Blizzard starts sending `level`**, the service already prefers it.
+- An item too new for our copy has no level until the next refresh: the header
+  then reads "~64, 15 of 17 items", and GearScore "739+".
+- Shirt, tabard and ammo are not counted.
 
-- **Never use Classic data as a fallback.** Ids are shared but levels differ:
-  Onyxia Blood Talisman (18406) is 65 in Forever and 74 in Classic.
-- Rows are pruned after 30 days with the other upstream data. That keeps to
-  Blizzard's limit and picks up levels a patch changed.
-- A failed lookup is never saved. The item is left alone for 15 minutes, in
-  process, then tried again on the next view. The page never fails over this:
-  a missing level reads "~64, 15 of 17 items", and GearScore "739+".
-- Shirt, tabard and ammo are not looked up or counted.
+Wowhead's tooltip endpoint was the first version. It was dropped because their
+staff say scraping is not allowed.
 
 GearScore (`forever/gearScore.ts`) is TacoTip's Forever formula
 ([gearscore.lua](https://github.com/ssdeanx/TacoTip-Gearscore-TBC)), including
