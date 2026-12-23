@@ -18,10 +18,12 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MIN_ITEMS = 10_000;
 
 // Hotfixes land between builds, so daily rather than per build. The hourly
-// check is only a retry after a failure: a fresh table makes it a no-op, and so
-// does a restart.
+// check is a no-op while the table is fresh, and so is a restart.
 const REFRESH_AFTER_MS = 23 * 60 * 60 * 1000;
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/** After a failure: 1, 5, 15 minutes, then hourly. The first deploy has no
+ *  saved levels to fall back on, so it can't wait an hour for its first retry. */
+const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 15 * 60_000];
 
 /** Rows of an RFC 4180 CSV. Item descriptions hold commas, quotes and line
  *  breaks, so splitting on either would shift the columns. */
@@ -71,12 +73,12 @@ export function parseItemLevels(csv: string): ForeverItemLevel[] {
   return [...levels].map(([itemId, level]) => ({ itemId, level }));
 }
 
-/** Downloads the table unless ours is fresh. Never throws, and never deletes:
- *  after a failure the page keeps using the levels it has. */
-export async function refreshForeverItemLevels(): Promise<void> {
+/** Downloads the table unless ours is fresh. False when that failed. Never
+ *  throws, and never deletes: the page keeps using the levels it has. */
+export async function refreshForeverItemLevels(): Promise<boolean> {
   try {
     const updatedAt = await foreverItemLevelsUpdatedAt();
-    if (updatedAt && Date.now() - updatedAt.getTime() < REFRESH_AFTER_MS) return;
+    if (updatedAt && Date.now() - updatedAt.getTime() < REFRESH_AFTER_MS) return true;
 
     await withSpan("forever.item_levels", {}, async () => {
       const res = await fetch(ITEM_TABLE_URL, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
@@ -86,12 +88,19 @@ export async function refreshForeverItemLevels(): Promise<void> {
       await persistForeverItemLevels(items);
       logger.info("Forever item levels refreshed", { items: items.length });
     });
+    return true;
   } catch (error) {
     logger.error("Forever item level refresh failed, keeping the saved levels", { error: String(error) });
+    return false;
   }
 }
 
 export function startForeverItemLevelRefresh(): void {
-  void refreshForeverItemLevels();
-  setInterval(() => void refreshForeverItemLevels(), CHECK_INTERVAL_MS).unref();
+  let failures = 0;
+  const run = async () => {
+    failures = (await refreshForeverItemLevels()) ? 0 : failures + 1;
+    const delay = failures === 0 ? CHECK_INTERVAL_MS : (RETRY_DELAYS_MS[failures - 1] ?? CHECK_INTERVAL_MS);
+    setTimeout(() => void run(), delay).unref();
+  };
+  void run();
 }

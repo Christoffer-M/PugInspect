@@ -369,7 +369,8 @@ So `forever/itemLevels.ts` loads the levels from the game's own item table:
 - **`useHotfixes=1` is required.** Without it only 3 of the 17 items are there;
   with it all 17, at the levels Wowhead's Forever tooltips show.
 - **Once a day**, into `forever_item_levels`. Page views only read our table. A
-  failed download is retried hourly and the saved levels stay. The table is game
+  failed download is retried after 1, 5 and 15 minutes, then hourly, and the
+  saved levels stay. The table is game
   files, not API data, so the 30-day prune leaves it alone.
 - **A fixed level per id works here, not on retail**, where one item id drops at
   many levels.

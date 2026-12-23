@@ -73,6 +73,14 @@ describe("gearScore", () => {
     expect(gearScore(items, new Map(), "Warrior")).toBeNull();
   });
 
+  it("is 0 for all-white gear, and 1 for a positive total below 1", () => {
+    const white = wear(["CHEST", "COMMON", 10], ["LEGS", "COMMON", 10]);
+    expect(gearScore(white.items, white.levels, "Warrior")).toBe(0);
+    // Main hand scores 2, × 0.3164 for a hunter = 0.63; the white bow adds 0.
+    const hunter = wear(["MAIN_HAND", "UNCOMMON", 11, "WEAPON"], ["RANGED", "COMMON", 10]);
+    expect(gearScore(hunter.items, hunter.levels, "Hunter")).toBe(1);
+  });
+
   it("halves a two-hander only when the other hand is filled", () => {
     const alone = wear(["MAIN_HAND", "EPIC", 70, "TWOHWEAPON"]);
     expect(gearScore(alone.items, alone.levels, "Warrior")).toBe(159);

@@ -63,9 +63,9 @@ export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({
           <Stat label="Item level" {...itemLevel} />
           <Stat label="GearScore" {...gearScore} />
           <Stat
-            label="Gaps to close"
+            label="Gaps"
             value={String(gaps)}
-            note={levelling ? "still levelling" : gaps === 0 ? "none found" : "see below"}
+            note={levelling ? "still levelling" : gaps === 0 ? "none found" : "to close"}
             color={gaps === 0 && !levelling ? OK : WARN}
           />
         </dl>

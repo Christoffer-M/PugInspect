@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { parseCsv, parseItemLevels, refreshForeverItemLevels } from "./itemLevels.js";
+import { parseCsv, parseItemLevels, refreshForeverItemLevels, startForeverItemLevelRefresh } from "./itemLevels.js";
 import { foreverItemLevelsUpdatedAt, persistForeverItemLevels } from "../../../db/forever.js";
 
 vi.mock("../../../db/forever.js", () => ({
@@ -74,12 +74,39 @@ describe("refreshForeverItemLevels", () => {
     ["something else", "<html></html>", 200],
   ])("keeps the saved levels on %s", async (_, body, status) => {
     download(body, status);
-    await expect(refreshForeverItemLevels()).resolves.toBeUndefined();
+    await expect(refreshForeverItemLevels()).resolves.toBe(false);
     expect(persistForeverItemLevels).not.toHaveBeenCalled();
   });
 
   it("doesn't throw when the database is down", async () => {
     vi.mocked(foreverItemLevelsUpdatedAt).mockRejectedValue(new Error("connection refused"));
-    await expect(refreshForeverItemLevels()).resolves.toBeUndefined();
+    await expect(refreshForeverItemLevels()).resolves.toBe(false);
+  });
+});
+
+describe("startForeverItemLevelRefresh", () => {
+  it("retries after 1, 5 and 15 minutes, then hourly, and recovers", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = download("nope", 503);
+      startForeverItemLevelRefresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      const minutes = [1, 5, 15, 60, 60];
+      for (const [i, m] of minutes.entries()) {
+        await vi.advanceTimersByTimeAsync(m * 60_000 - 1);
+        expect(fetchMock).toHaveBeenCalledTimes(i + 1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(fetchMock).toHaveBeenCalledTimes(i + 2);
+      }
+
+      download(table(10_000));
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(persistForeverItemLevels).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 });

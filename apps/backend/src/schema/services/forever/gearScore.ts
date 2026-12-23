@@ -83,5 +83,8 @@ export function gearScore(
     if (melee && bothHands && isTwoHander(it)) score *= 0.5;
     total += score;
   }
-  return scored > 0 ? Math.max(1, Math.floor(total)) : null;
+  if (scored === 0) return null;
+  // The addon rounds down, but never a positive total to 0. Only white and grey
+  // gear is a true 0.
+  return total > 0 ? Math.max(1, Math.floor(total)) : 0;
 }

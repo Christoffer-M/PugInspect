@@ -22,7 +22,7 @@ const GearRow: React.FC<{ item: ForeverGearItemData }> = ({ item }) => {
       )}
       <div className={classes.gearText}>
         <p className={classes.gearSlot}>
-          {slotLabel(item.slot)}
+          {slotLabel(item.slot)}{" "}
           {item.itemLevel != null && <span className={classes.gearLevel}>Item level {item.itemLevel}</span>}
         </p>
         <p className={classes.gearName} style={{ color: qualityTextColor(item.quality) }} title={item.name}>
