@@ -30,7 +30,7 @@ export function mapBlizzardCharacter(
     averageItemLevel: profile.average_item_level,
     achievementPoints: profile.achievement_points,
     guild: profile.guild
-      ? { name: profile.guild.name, realm: profile.guild.realm.name }
+      ? { name: profile.guild.name, realm: profile.guild.realm?.name ?? null }
       : null,
     avatarUrl,
   };

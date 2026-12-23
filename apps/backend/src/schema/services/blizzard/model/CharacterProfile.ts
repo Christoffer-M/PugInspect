@@ -24,7 +24,8 @@ export interface BlizzardGuild {
   key: BlizzardLink;
   name: string;
   id: number;
-  realm: BlizzardRealm;
+  /** Absent for guilds that aren't bound to a realm. */
+  realm?: BlizzardRealm;
   faction: BlizzardTypedValue;
 }
 

@@ -288,7 +288,7 @@ export type GearSocket = {
 export type Guild = {
   __typename?: 'Guild';
   name: Scalars['String']['output'];
-  realm: Scalars['String']['output'];
+  realm?: Maybe<Scalars['String']['output']>;
 };
 
 export enum Metric {

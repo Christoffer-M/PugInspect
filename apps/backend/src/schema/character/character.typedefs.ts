@@ -482,7 +482,7 @@ export const characterTypedefs = gql`
 
   type Guild {
     name: String!
-    realm: String!
+    realm: String
   }
 
   "Mythic+ rating and best runs from Blizzard."

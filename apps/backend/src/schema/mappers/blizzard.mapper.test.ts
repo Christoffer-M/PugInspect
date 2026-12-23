@@ -85,4 +85,12 @@ describe("mapBlizzardCharacter", () => {
     expect(result.activeSpec).toBeNull();
     expect(result.class).toBe("Shaman");
   });
+
+  // Not every guild is bound to a realm, so Blizzard can omit guild.realm.
+  it("maps a guild without a realm", () => {
+    const { realm: _realm, ...realmlessGuild } = profile.guild!;
+    const result = mapBlizzardCharacter({ ...profile, guild: realmlessGuild }, null);
+
+    expect(result.guild).toEqual({ name: "Pug Life", realm: null });
+  });
 });

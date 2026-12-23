@@ -30,7 +30,11 @@ export function getClassColor(className?: string | null): string {
   return CLASS_COLORS[className.toLowerCase()] ?? "#8a96aa";
 }
 
-/** Standard WoW item quality colors, keyed by the API's quality type token. */
+/** In-game WoW item quality colors, keyed by the API's quality type token. Keep
+ *  them exact: players recognise these. Text drawn *on* one picks its color with
+ *  getTextColorOn, as RARE and EPIC are too dark for dark text and most of the
+ *  rest too light for white. apps/frontend/src/util/qualityColors.test.ts checks
+ *  the contrast of every use. */
 export const WOW_QUALITY_COLORS: Record<string, string> = {
   POOR: "#9d9d9d",
   COMMON: "#ffffff",
@@ -45,6 +49,37 @@ export const WOW_QUALITY_COLORS: Record<string, string> = {
 export function getQualityColor(quality?: string | null): string {
   if (!quality) return "#8a96aa";
   return WOW_QUALITY_COLORS[quality.toUpperCase()] ?? "#8a96aa";
+}
+
+/** WCAG 2.x relative luminance of a #rrggbb color. */
+function relativeLuminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const channel = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return (
+    0.2126 * channel(n >> 16) +
+    0.7152 * channel((n >> 8) & 0xff) +
+    0.0722 * channel(n & 0xff)
+  );
+}
+
+/** WCAG 2.x contrast ratio (1–21) between two #rrggbb colors. */
+export function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Text color for a label drawn on top of `background`: page-dark or white,
+ *  whichever contrasts more. */
+export function getTextColorOn(background: string): string {
+  const dark = "#060b16";
+  const light = "#ffffff";
+  return contrastRatio(dark, background) >= contrastRatio(light, background)
+    ? dark
+    : light;
 }
 
 export const RAID_DIFFICULTY_COLORS = {

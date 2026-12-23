@@ -1,10 +1,7 @@
 import type { CharacterGearItem } from "../../queries/character-gear";
 import { getTierNumber } from "../../data/tierSets";
-import { getQualityColor } from "../../util/util";
+import { getQualityColor, getTextColorOn } from "../../util/util";
 import classes from "./GearSection.module.css";
-
-// Light quality colors need dark badge text (COMMON is literally white).
-const LIGHT_QUALITIES = new Set(["COMMON", "UNCOMMON", "ARTIFACT", "HEIRLOOM"]);
 
 // Shared with the gear-check chips in GearSection so pip, ring and chip match.
 export const ENCHANT_COLOR = "#f0b429";
@@ -33,7 +30,7 @@ export const GearItemTile: React.FC<{ item: CharacterGearItem; tierColor?: strin
   tierColor,
 }) => {
   const qualityColor = getQualityColor(item.quality);
-  const badgeTextColor = LIGHT_QUALITIES.has(item.quality) ? "#060b16" : "#ffffff";
+  const badgeTextColor = getTextColorOn(qualityColor);
   // Only mark real raid tier pieces — crafted/PvP/legacy item sets don't count.
   const tierNumber = item.tierSetId != null ? getTierNumber(item.tierSetId) : null;
 
