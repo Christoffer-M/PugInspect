@@ -72,7 +72,6 @@ export const ForeverCharacterQueryDoc = graphql(`
         }
       }
       readiness {
-        targetRaid
         levelCap
         gaps
         checks {

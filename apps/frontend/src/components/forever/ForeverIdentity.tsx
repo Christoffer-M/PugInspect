@@ -1,6 +1,5 @@
 import { getClassColor } from "@repo/ui";
 import type { ForeverCharacterData } from "../../queries/forever-character";
-import { snapshotAge } from "./foreverName";
 import { OK, WARN } from "./colors";
 import { headerStats } from "./headerStats";
 import classes from "./Forever.module.css";
@@ -20,13 +19,12 @@ const Avatar: React.FC<{ url: string | null | undefined; name: string; color: st
     </div>
   );
 
-const Stat: React.FC<{ label: string; value: string; note: string; color?: string }> = ({ label, value, note, color }) => (
+const Stat: React.FC<{ label: string; value: string; color?: string }> = ({ label, value, color }) => (
   <div className={classes.stat}>
     <dt className={classes.statLabel}>{label}</dt>
     <dd className={classes.statValue} style={{ color }}>
       {value}
     </dd>
-    <dd className={classes.statNote}>{note}</dd>
   </div>
 );
 
@@ -58,22 +56,11 @@ export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({
         </div>
       </div>
 
-      <div className={classes.stats}>
-        <dl className={classes.statRow}>
-          <Stat label="Item level" {...itemLevel} />
-          <Stat label="GearScore" {...gearScore} />
-          <Stat
-            label="Gaps"
-            value={String(gaps)}
-            note={levelling ? "still levelling" : gaps === 0 ? "none found" : "to close"}
-            color={gaps === 0 && !levelling ? OK : WARN}
-          />
-        </dl>
-        <p className={classes.fine}>
-          Checked against <span style={{ color: "#c9d1e0" }}>{c.readiness.targetRaid}</span> · snapshot{" "}
-          {snapshotAge(c.fetchedAt)}
-        </p>
-      </div>
+      <dl className={classes.stats}>
+        <Stat label="Item level" {...itemLevel} />
+        <Stat label="GearScore" {...gearScore} />
+        <Stat label="Gaps" value={String(gaps)} color={gaps === 0 && !levelling ? OK : WARN} />
+      </dl>
     </section>
   );
 };

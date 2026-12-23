@@ -1,7 +1,7 @@
 import type { ForeverCharacterData } from "../../queries/forever-character";
 import { gearScoreTier, MUTED } from "./colors";
 
-export type HeaderStat = { value: string; note: string; color?: string };
+export type HeaderStat = { value: string; color?: string };
 
 type GearTotals = Pick<
   NonNullable<ForeverCharacterData["gear"]>,
@@ -15,22 +15,17 @@ type GearTotals = Pick<
  */
 export function headerStats(gear: GearTotals | null | undefined): { itemLevel: HeaderStat; gearScore: HeaderStat } {
   if (!gear || gear.itemLevel == null || gear.gearScore == null) {
-    const unknown = { value: "–", note: gear?.filledSlots === 0 ? "nothing equipped" : "not available", color: MUTED };
+    const unknown = { value: "–", color: MUTED };
     return { itemLevel: unknown, gearScore: unknown };
   }
   const partial = gear.itemLevelCount < gear.filledSlots;
   // Rounded, as when inspecting someone in game (59.63 reads 60 there).
   const level = Math.round(gear.itemLevel);
-  const tier = gearScoreTier(gear.gearScore);
   return {
-    itemLevel: {
-      value: partial ? `~${level}` : String(level),
-      note: partial ? `${gear.itemLevelCount} of ${gear.filledSlots} items` : "as in game",
-    },
+    itemLevel: { value: partial ? `~${level}` : String(level) },
     gearScore: {
       value: partial ? `${gear.gearScore}+` : String(gear.gearScore),
-      note: partial ? "at least" : `${tier.label} tier`,
-      color: tier.color,
+      color: gearScoreTier(gear.gearScore).color,
     },
   };
 }

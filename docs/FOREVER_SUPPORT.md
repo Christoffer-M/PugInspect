@@ -239,7 +239,9 @@ professions / raids.
 
 **Which raid the checks are measured against.** Caps and attunement only mean
 something against a target raid ("Checked against Riverglades" on the
-canvas). Phase 1: one target raid from season config, no picker. The plan
+canvas). The header doesn't name it since 2026-12-24: the only active check,
+enchants, is the same for every raid. Bring it back with the first check that
+depends on the raid. Phase 1: one target raid from season config, no picker. The plan
 was the current Forever raid, but no Forever raid has known kill statistics
 yet (see "Still to verify"), so PR #158 sets Onyxia's Lair (statistic 1098),
 the one raid we can read kills for. Switch it to the current Forever raid
@@ -378,7 +380,7 @@ So `forever/itemLevels.ts` loads the levels from the game's own item table:
   Talisman (18406) is 65 in Forever and 74 in Classic.
 - **If Blizzard starts sending `level`**, the service already prefers it.
 - An item too new for our copy has no level until the next refresh: the header
-  then reads "~64, 15 of 17 items", and GearScore "739+".
+  then reads "~64", and GearScore "739+".
 - Shirt, tabard and ammo are not counted.
 - **The average follows the game's character panel**, not TacoTip's: 16 slots,
   no ranged weapon, an empty slot counts as 0. Checked in game on 2026-12-24
