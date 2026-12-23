@@ -13,6 +13,7 @@ import {
   characterAchievements,
   characterLinks,
   rosters,
+  foreverSnapshots,
 } from "./schema.js";
 import type { RaiderIoCharacterApiResponse } from "../schema/services/raiderIo/model/CharacterApiResponse.js";
 import type { CharacterProgression } from "../schema/services/blizzard/model/Progression.js";
@@ -849,6 +850,7 @@ export const RETENTION: { label: string; table: PgTable; id: PgColumn; fetchedAt
   { label: "blizzard", table: characterBlizzardSnapshots, id: characterBlizzardSnapshots.id, fetchedAt: characterBlizzardSnapshots.fetchedAt, days: 30 },
   { label: "equipment", table: characterEquipmentSnapshots, id: characterEquipmentSnapshots.id, fetchedAt: characterEquipmentSnapshots.fetchedAt, days: 30 },
   { label: "achievements", table: characterAchievements, id: characterAchievements.id, fetchedAt: characterAchievements.fetchedAt, days: 30 },
+  { label: "forever", table: foreverSnapshots, id: foreverSnapshots.id, fetchedAt: foreverSnapshots.fetchedAt, days: 30 },
 ];
 
 /**

@@ -1,7 +1,7 @@
 /** Run with `node --test scripts/`. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchWclEncounters, type WclZone } from "./update-season-config.mts";
+import { matchWclEncounters, renderForeverConfig, type WclZone } from "./update-season-config.mts";
 
 // WarcraftLogs files Midnight's two one-boss event raids as extra encounters of
 // the current tier's zone instead of giving each its own.
@@ -98,4 +98,58 @@ test("a Mythic+ season zone is never matched, even on a name collision", () => {
   // The dungeon's name starts with the raid boss's, so without the zone-kind
   // check this raid would be published pointing at the M+ season.
   assert.equal(matchWclEncounters(["Ara-Kara"], "Midnight", zones), undefined);
+});
+
+const FOREVER_INPUT = {
+  maxLevel: 60,
+  professionCap: 300,
+  enchantableSlots: ["BACK"],
+  raids: [
+    {
+      slug: "onyxias-lair",
+      name: "Onyxia's Lair",
+      achievementIds: [684],
+      bosses: [{ name: "Onyxia", statisticId: 1098 }],
+      attunementQuestIds: [],
+    },
+  ],
+  targetRaid: "onyxias-lair",
+  caps: [],
+};
+
+test("renderForeverConfig emits the hand-maintained Forever inputs", () => {
+  const out = renderForeverConfig(FOREVER_INPUT);
+  assert.match(out, /export const FOREVER_TARGET_RAID = "onyxias-lair";/);
+  assert.match(out, /"achievementIds"/);
+  assert.match(out, /"statisticId": 1098/);
+  assert.match(out, /SEASON-CONFIG:/);
+});
+
+test("renderForeverConfig rejects a target raid that is not in the list", () => {
+  assert.throws(() => renderForeverConfig({ ...FOREVER_INPUT, targetRaid: "riverglades" }), /not a FOREVER_RAIDS slug/);
+});
+
+test("renderForeverConfig rejects a statistic id credited to two bosses", () => {
+  const raid = FOREVER_INPUT.raids[0]!;
+  assert.throws(
+    () =>
+      renderForeverConfig({
+        ...FOREVER_INPUT,
+        raids: [raid, { ...raid, slug: "copy", bosses: [{ name: "Again", statisticId: 1098 }] }],
+      }),
+    /used twice/
+  );
+});
+
+test("renderForeverConfig rejects a criterion credited to two bosses", () => {
+  const raid = { slug: "deeps", name: "Deeps", achievementIds: [1], attunementQuestIds: [], bosses: [
+    { name: "A", criteriaIds: [10, 11] },
+    { name: "B", criteriaIds: [11] },
+  ] };
+  assert.throws(() => renderForeverConfig({ ...FOREVER_INPUT, raids: [...FOREVER_INPUT.raids, raid] }), /criterion 11 is used twice/);
+});
+
+test("renderForeverConfig rejects a boss with nothing to read", () => {
+  const raid = { slug: "deeps", name: "Deeps", achievementIds: [1], attunementQuestIds: [], bosses: [{ name: "A" }] };
+  assert.throws(() => renderForeverConfig({ ...FOREVER_INPUT, raids: [...FOREVER_INPUT.raids, raid] }), /neither a statisticId nor criteriaIds/);
 });

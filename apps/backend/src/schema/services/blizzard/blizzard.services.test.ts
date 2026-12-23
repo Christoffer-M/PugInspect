@@ -145,3 +145,37 @@ describe("BlizzardService item icons", () => {
     expect(data.equipped_items[0]!.iconUrl).toBe("https://render/icon.jpg");
   });
 });
+
+describe("BlizzardService.resolveItemIcons", () => {
+  const item = (id: number) => ({
+    item: { id },
+    // Blizzard pins a versioned namespace in the href; the lookup must replace it.
+    media: { key: { href: `https://eu.api.blizzard.com/data/wow/media/item/${id}?namespace=static-1.60.1_70399-forever-eu` } },
+    iconUrl: undefined as string | null | undefined,
+  });
+
+  it("asks the given static namespace and caches per namespace", async () => {
+    const fetchMock = vi.fn(async (input: string) => {
+      const url = new URL(input);
+      return new Response(
+        JSON.stringify({ assets: [{ key: "icon", value: `icon-${url.searchParams.get("namespace")}` }] }),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const id = 900_000 + n++;
+
+    const forever = [item(id)];
+    await BlizzardService.resolveItemIcons(forever, "t", "static-forever-eu");
+    expect(forever[0]!.iconUrl).toBe("icon-static-forever-eu");
+
+    // The same id in retail is a different item: its own lookup, its own icon.
+    const retail = [item(id)];
+    await expect(BlizzardService.resolveItemIcons(retail, "t", "static-eu")).resolves.toBe(1);
+    expect(retail[0]!.iconUrl).toBe("icon-static-eu");
+
+    // Cached now — no further request.
+    await expect(BlizzardService.resolveItemIcons([item(id)], "t", "static-forever-eu")).resolves.toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

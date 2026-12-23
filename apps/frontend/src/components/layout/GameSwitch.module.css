@@ -1,0 +1,34 @@
+.switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid rgba(61, 79, 110, 0.5);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.option {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: #c9d1e0;
+  text-decoration: none;
+  padding: 8px 14px;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.option:hover {
+  color: #e6ebf5;
+  background: rgba(61, 79, 110, 0.35);
+}
+
+.option[data-active] {
+  font-weight: 600;
+  color: #ffffff;
+  background: #6a5eac;
+}
+
+/* Forever's gold needs dark text to read. */
+.option[data-active][data-game="forever"] {
+  color: #1a1205;
+  background: #d9ab52;
+}

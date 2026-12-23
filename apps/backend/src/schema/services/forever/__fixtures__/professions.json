@@ -1,0 +1,195 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/professions?namespace=profile-forever-eu"
+    }
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  },
+  "primaries": [
+    {
+      "profession": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/profession/186?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Mining",
+        "id": 186
+      },
+      "tiers": [
+        {
+          "skill_points": 300,
+          "max_skill_points": 300,
+          "tier": {
+            "name": "Mining",
+            "id": 2946
+          },
+          "known_recipes": [
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/1599?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Smelt Silver",
+              "id": 1599
+            },
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/3324?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Smelt Copper",
+              "id": 3324
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profession": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/profession/164?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Blacksmithing",
+        "id": 164
+      },
+      "tiers": [
+        {
+          "skill_points": 204,
+          "max_skill_points": 225,
+          "tier": {
+            "name": "Blacksmithing",
+            "id": 2938
+          },
+          "known_recipes": [
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/54760?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Warder's Boots",
+              "id": 54760
+            },
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/54212?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Copper Rod",
+              "id": 54212
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "secondaries": [
+    {
+      "profession": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/profession/185?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Cooking",
+        "id": 185
+      },
+      "tiers": [
+        {
+          "skill_points": 300,
+          "max_skill_points": 300,
+          "tier": {
+            "name": "Cooking",
+            "id": 2939
+          },
+          "known_recipes": [
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/10243?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Cooked Glossy Mightfish",
+              "id": 10243
+            },
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/1546?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Redridge Goulash",
+              "id": 1546
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profession": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/profession/356?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Fishing",
+        "id": 356
+      },
+      "tiers": [
+        {
+          "skill_points": 166,
+          "max_skill_points": 225,
+          "tier": {
+            "name": "Fishing",
+            "id": 2943
+          },
+          "known_recipes": [
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/52639?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Fish Bowl",
+              "id": 52639
+            },
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/4346?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Fishing",
+              "id": 4346
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profession": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/profession/129?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "First Aid",
+        "id": 129
+      },
+      "tiers": [
+        {
+          "skill_points": 270,
+          "max_skill_points": 300,
+          "tier": {
+            "name": "First Aid",
+            "id": 2942
+          },
+          "known_recipes": [
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/4414?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Silk Bandage",
+              "id": 4414
+            },
+            {
+              "key": {
+                "href": "https://eu.api.blizzard.com/data/wow/recipe/54192?namespace=static-1.60.1_70399-forever-eu"
+              },
+              "name": "Lesser Healing Potion",
+              "id": 54192
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

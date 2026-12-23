@@ -1,0 +1,48 @@
+/*
+ * WoW: Forever theme override: antique gold on the same navy ground, Marcellus
+ * headings. ForeverPage sets data-game="forever" on <html> while a Forever page
+ * is mounted, so Mantine's portals (drawers, notifications) pick it up too.
+ * The selector out-ranks Mantine's own :root[data-mantine-color-scheme] block.
+ */
+:root[data-game="forever"][data-mantine-color-scheme] {
+  --forever-accent: #d9ab52;
+  --forever-accent-hover: #f0c979;
+  --forever-on-accent: #1a1205;
+
+  --mantine-color-accent-0: #fbf5e9;
+  --mantine-color-accent-1: #f3e3c3;
+  --mantine-color-accent-2: #ebd19c;
+  --mantine-color-accent-3: #e3bf76;
+  --mantine-color-accent-4: #ddb462;
+  --mantine-color-accent-5: #d9ab52;
+  --mantine-color-accent-6: #c39443;
+  --mantine-color-accent-7: #a67b35;
+  --mantine-color-accent-8: #886328;
+  --mantine-color-accent-9: #6b4c1c;
+  --mantine-color-accent-filled: #d9ab52;
+  --mantine-color-accent-filled-hover: #c39443;
+  --mantine-color-accent-light: rgba(217, 171, 82, 0.15);
+  --mantine-color-accent-light-hover: rgba(217, 171, 82, 0.22);
+  --mantine-color-accent-light-color: #ebd19c;
+  --mantine-color-accent-text: #e3bf76;
+  --mantine-color-accent-outline: #d9ab52;
+
+  --mantine-primary-color-0: #fbf5e9;
+  --mantine-primary-color-1: #f3e3c3;
+  --mantine-primary-color-2: #ebd19c;
+  --mantine-primary-color-3: #e3bf76;
+  --mantine-primary-color-4: #ddb462;
+  --mantine-primary-color-5: #d9ab52;
+  --mantine-primary-color-6: #c39443;
+  --mantine-primary-color-7: #a67b35;
+  --mantine-primary-color-8: #886328;
+  --mantine-primary-color-9: #6b4c1c;
+  --mantine-primary-color-filled: #d9ab52;
+  --mantine-primary-color-filled-hover: #c39443;
+  --mantine-primary-color-light: rgba(217, 171, 82, 0.15);
+  --mantine-primary-color-light-hover: rgba(217, 171, 82, 0.22);
+  --mantine-primary-color-light-color: #ebd19c;
+  --mantine-primary-color-contrast: #1a1205;
+
+  --mantine-font-family-headings: Marcellus, Georgia, serif;
+}

@@ -12,6 +12,7 @@
 // up to date. Character pages stay dynamic (see backend/src/seo/characterMeta).
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { FOREVER_LAUNCHED } from "../src/config/foreverLaunch.ts";
 
 const ORIGIN = "https://puginspect.com";
 const OG_IMAGE = `${ORIGIN}/og-image.png`;
@@ -21,6 +22,20 @@ const OG_IMAGE = `${ORIGIN}/og-image.png`;
 // Dropping the markers here would silently kill character-page meta injection.
 const SEO_BLOCK = /<!--seo:start-->[\s\S]*?<!--seo:end-->/;
 const BODY_BLOCK = /<!--body:start-->[\s\S]*?<!--body:end-->/;
+
+/** Only written, and only linked from the other pages, once Forever launches. */
+export const FOREVER_PAGE = {
+  file: "forever.html",
+  path: "/forever",
+  nav: "WoW: Forever",
+  title: "WoW: Forever Raid Readiness Check | PugInspect",
+  description:
+    "Vet a World of Warcraft: Forever applicant before the invite - enchants on every slot, talent build, professions and Classic raid kills, straight from the Blizzard profile API.",
+  h1: "Read an applicant before you invite them.",
+  body: [
+    "<p>There is no score to hide behind at sixty. Look up a WoW: Forever character by region, first name and surname to see whether the gear is enchanted, the build is sane and the boss has been killed before.</p>",
+  ],
+};
 
 /**
  * `title` is duplicated in each route's head() so that client-side navigation
@@ -71,6 +86,7 @@ export const PAGES = [
       "<p>Paste a roster export from the PugInspect addon and inspect the whole team at once - item level, M+ rating, raid progress and log percentiles for every character on one screen.</p>",
     ],
   },
+  ...(FOREVER_LAUNCHED ? [FOREVER_PAGE] : []),
   {
     file: "privacy-policy.html",
     path: "/privacy-policy",

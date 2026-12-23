@@ -13,3 +13,11 @@ describe("snapshot retention windows", () => {
     expect(wcl!.days).toBeLessThanOrEqual(Math.min(...RETENTION.map((r) => r.days)));
   });
 });
+
+describe("Forever snapshots", () => {
+  // Forever is Blizzard data too, in its own table — the daily prune has to
+  // reach it or the 30-day cap silently stops applying to it.
+  it("are covered by the daily prune", () => {
+    expect(RETENTION.map((r) => r.label)).toContain("forever");
+  });
+});

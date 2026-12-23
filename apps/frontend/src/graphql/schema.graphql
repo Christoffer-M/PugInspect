@@ -198,6 +198,164 @@ type Encounter {
   name: String!
 }
 
+type ForeverBuild {
+  """
+  The talent tree with the most points in the active group; null with no points spent.
+  """
+  spec: String
+  totalPoints: Int!
+  trees: [ForeverTalentTree!]!
+}
+
+type ForeverCharacter {
+  """
+  Blizzard's Forever armory page. Only valid for a character the API found:
+  an unknown name gives a 500 page there, not a 404.
+  """
+  armoryUrl: String!
+  """
+  Null until Blizzard renders it (can take hours after a character first appears).
+  """
+  avatarUrl: String
+  """Null when the endpoint failed and nothing was cached."""
+  build: ForeverBuild
+  class: String
+  faction: String
+  """Unix seconds of the profile snapshot."""
+  fetchedAt: Int!
+  gear: ForeverGear
+  guild: String
+  level: Int!
+  name: String!
+  professions: [ForeverProfession!]
+  race: String
+  raids: [ForeverRaid!]
+  readiness: ForeverReadiness!
+  region: String!
+  """
+  PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region.
+  """
+  ruleset: String
+  """Lowercase `first-surname`, the URL and API key."""
+  slug: String!
+  stats: ForeverStats
+  surname: String!
+}
+
+type ForeverCheck {
+  """How many gaps this check contributes to the verdict."""
+  gaps: Int!
+  kind: ForeverCheckKind!
+  label: String!
+  """What is missing, e.g. the bare slots' tokens for ENCHANTS."""
+  missing: [String!]!
+  passed: Boolean!
+  """What it is measured against, e.g. "/ 10 slots" or "/ 9% cap"."""
+  target: String!
+  """What the character has, e.g. "8" or "8.0%"."""
+  value: String!
+}
+
+enum ForeverCheckKind {
+  ATTUNEMENT
+  CAP
+  ENCHANTS
+}
+
+type ForeverGear {
+  """Equipped items the enchant check expects an enchant on."""
+  enchantableSlots: Int!
+  enchantedSlots: Int!
+  """Equipped slots, shirt and tabard excluded."""
+  filledSlots: Int!
+  items: [ForeverGearItem!]!
+  tierSets: [ForeverTierSet!]!
+  """
+  Slots that can hold an item: one fewer with a two-hander in the main hand.
+  """
+  totalSlots: Int!
+}
+
+type ForeverGearItem {
+  """The enchant as Blizzard words it, without the "Enchanted: " prefix."""
+  enchant: String
+  enchantId: Int
+  """Whether the enchant check expects an enchant in this slot."""
+  enchantable: Boolean!
+  iconUrl: String
+  itemId: Int!
+  name: String!
+  """Blizzard quality token: RARE, EPIC, …"""
+  quality: String!
+  """Blizzard slot token: HEAD, BACK, MAIN_HAND, …"""
+  slot: String!
+}
+
+type ForeverProfession {
+  """At the game's profession cap (300)."""
+  capped: Boolean!
+  name: String!
+  """
+  Cap of the rank the character has trained (e.g. 225), not the game's cap.
+  """
+  rankCap: Int!
+  secondary: Boolean!
+  skill: Int!
+}
+
+type ForeverRaid {
+  """
+  True when the kills come from the raid's account-wide achievement: another
+  character on the same account may have made them, and there is no date.
+  False for the character's own kill statistics (Onyxia).
+  """
+  accountWide: Boolean!
+  bosses: [ForeverRaidBoss!]!
+  killedBosses: Int!
+  name: String!
+  slug: String!
+}
+
+type ForeverRaidBoss {
+  """
+  Kills: the character's own from a statistic, or the account's from the
+  raid achievement's criterion.
+  """
+  kills: Int!
+  name: String!
+}
+
+type ForeverReadiness {
+  """
+  Only checks that can fail and have data: no tile that is green for everyone.
+  """
+  checks: [ForeverCheck!]!
+  """Sum of the checks' gaps."""
+  gaps: Int!
+  """The game's level cap; below it the checks are early."""
+  levelCap: Int!
+  """The raid the checks are measured against."""
+  targetRaid: String!
+}
+
+"""Hit and defence as Blizzard reports them, talents included."""
+type ForeverStats {
+  defense: Int
+  meleeHit: Float
+  rangedHit: Float
+  spellHit: Float
+}
+
+type ForeverTalentTree {
+  name: String!
+  points: Int!
+}
+
+type ForeverTierSet {
+  equippedCount: Int!
+  name: String!
+}
+
 type Gear {
   """
   Equipped item level computed from the equipment snapshot — always consistent with items, unlike the profile's equipped_item_level which lags
@@ -363,6 +521,13 @@ type Query {
   cannot publish install data.
   """
   companionTelemetry(token: String!): CompanionTelemetry!
+  """
+  A Forever character by region and `first-surname` (any case; a space works
+  as the separator too). Null when Blizzard has no public profile: the
+  character is below level 10 or has never logged out, or the player turned
+  off Battle.net's "Community Sites and Apps" privacy setting.
+  """
+  foreverCharacter(name: String!, region: String!): ForeverCharacter
   mythicPlusSpecStats(zoneId: Int): MythicPlusSpecStats
   roster(region: String!, slug: String!): Roster
   rosterCharacters(characters: [RosterCharacterInput!]!, difficulty: Difficulty, region: String!, zoneId: Int): [RosterEntry!]!
