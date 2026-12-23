@@ -34,6 +34,7 @@ import type {
   ForeverStatisticCategory,
   ForeverStatistics,
 } from "./model.js";
+import { gearScore } from "./gearScore.js";
 
 /** The hand-maintained rules, injectable so tests can exercise checks the
  *  shipped config leaves off (caps, attunement). */
@@ -56,7 +57,7 @@ export const DEFAULT_FOREVER_RULES: ForeverRules = {
 };
 
 /** Classic paper-doll order. Shirt, tabard and ammo are left out: nobody vets those. */
-const GEAR_SLOTS = [
+export const GEAR_SLOTS = [
   "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET",
   "FINGER_1", "FINGER_2", "TRINKET_1", "TRINKET_2", "MAIN_HAND", "OFF_HAND", "RANGED",
 ];
@@ -123,7 +124,12 @@ function permanentEnchant(it: ForeverEquippedItem) {
   return it.enchantments?.find((e) => e.enchantment_slot?.type === "PERMANENT");
 }
 
-export function mapForeverGear(equipment: ForeverEquipment, enchantableSlots: string[]): ForeverGear {
+export function mapForeverGear(
+  equipment: ForeverEquipment,
+  enchantableSlots: string[],
+  itemLevels: ReadonlyMap<number, number> = new Map(),
+  className: string | null = null
+): ForeverGear {
   const bySlot = new Map(equipment.equipped_items.map((it) => [it.slot.type, it]));
 
   const items: ForeverGearItem[] = GEAR_SLOTS.flatMap((slot) => {
@@ -137,6 +143,7 @@ export function mapForeverGear(equipment: ForeverEquipment, enchantableSlots: st
         name: it.name,
         quality: it.quality.type,
         iconUrl: it.iconUrl ?? null,
+        itemLevel: itemLevels.get(it.item.id) ?? null,
         enchantable: isEnchantable(it, enchantableSlots),
         enchant: enchant ? enchant.display_string.replace(/^Enchanted:\s*/i, "") : null,
         enchantId: enchant?.enchantment_id ?? null,
@@ -153,8 +160,12 @@ export function mapForeverGear(equipment: ForeverEquipment, enchantableSlots: st
   }
 
   const enchantable = items.filter((i) => i.enchantable);
+  const levels = items.flatMap((i) => i.itemLevel ?? []);
   return {
     items,
+    itemLevel: levels.length > 0 ? levels.reduce((sum, l) => sum + l, 0) / levels.length : null,
+    gearScore: gearScore(equipment.equipped_items, itemLevels, className),
+    itemLevelCount: levels.length,
     filledSlots: items.length,
     totalSlots: GEAR_SLOTS.length - (twoHanded ? 1 : 0),
     enchantableSlots: enchantable.length,
@@ -357,9 +368,11 @@ export function mapForeverCharacter(
 ): ForeverCharacter {
   const { profile } = bundle;
   const build = bundle.specializations ? mapForeverBuild(bundle.specializations) : null;
-  const gear = bundle.equipment ? mapForeverGear(bundle.equipment, rules.enchantableSlots) : null;
   const stats = bundle.statistics ? mapForeverStats(bundle.statistics) : null;
   const className = profile.character_class?.name ?? null;
+  const gear = bundle.equipment
+    ? mapForeverGear(bundle.equipment, rules.enchantableSlots, bundle.itemLevels, className)
+    : null;
 
   return {
     slug: key.slug,

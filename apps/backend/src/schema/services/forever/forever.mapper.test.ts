@@ -166,6 +166,18 @@ describe("mapForeverGear", () => {
     expect(gear.tierSets).toEqual([{ name: "Battlegear of Valor", equippedCount: 1 }]);
   });
 
+  it("averages and scores the items whose level is known, and says how many", () => {
+    // Head 63 (rare) and legs 65 (epic) known; shoulders, feet and sword not.
+    const levels = new Map([[16731, 63], [278920, 65]]);
+    const partial = mapForeverGear(fixture("equipment.json"), RULES.enchantableSlots, levels, "Warrior");
+    expect(partial).toMatchObject({ itemLevel: 64, gearScore: 64 + 74, itemLevelCount: 2, filledSlots: 5 });
+    expect(partial.items.map((i) => i.itemLevel)).toEqual([63, null, 65, null, null]);
+  });
+
+  it("has no average or GearScore with no level known", () => {
+    expect(gear).toMatchObject({ itemLevel: null, gearScore: null, itemLevelCount: 0 });
+  });
+
   const item = (slot: string, cls: number, sub: number, extra: Partial<ForeverEquippedItem> = {}): ForeverEquippedItem => ({
     item: { id: 1 },
     slot: { type: slot, name: slot },

@@ -2,6 +2,7 @@ import { getClassColor } from "@repo/ui";
 import type { ForeverCharacterData } from "../../queries/forever-character";
 import { snapshotAge } from "./foreverName";
 import { OK, WARN } from "./colors";
+import { headerStats } from "./headerStats";
 import classes from "./Forever.module.css";
 
 /** Avatar, or a class-coloured initial while Blizzard hasn't rendered one
@@ -19,17 +20,22 @@ const Avatar: React.FC<{ url: string | null | undefined; name: string; color: st
     </div>
   );
 
-function verdictTitle(c: ForeverCharacterData): string {
-  if (c.level < c.readiness.levelCap) return `Level ${c.level} — still levelling`;
-  const { gaps } = c.readiness;
-  if (gaps === 0) return "No gaps found";
-  return `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close`;
-}
+const Stat: React.FC<{ label: string; value: string; note: string; color?: string }> = ({ label, value, note, color }) => (
+  <div className={classes.stat}>
+    <dt className={classes.statLabel}>{label}</dt>
+    <dd className={classes.statValue} style={{ color }}>
+      {value}
+    </dd>
+    <dd className={classes.statNote}>{note}</dd>
+  </div>
+);
 
 export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({ character: c }) => {
   const classColor = getClassColor(c.class);
   const fullName = `${c.name} ${c.surname}`;
-  const verdictColor = c.readiness.gaps === 0 && c.level >= c.readiness.levelCap ? OK : WARN;
+  const levelling = c.level < c.readiness.levelCap;
+  const { gaps } = c.readiness;
+  const { itemLevel, gearScore } = headerStats(c.gear);
   const who = [`Level ${c.level}`, c.race, c.class].filter(Boolean).join(" ");
 
   return (
@@ -52,17 +58,21 @@ export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({
         </div>
       </div>
 
-      <div className={classes.verdict}>
-        <div className={classes.verdictRing} style={{ borderColor: verdictColor, color: verdictColor }}>
-          {c.readiness.gaps === 0 && c.level >= c.readiness.levelCap ? "✓" : c.readiness.gaps}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p className={classes.verdictTitle}>{verdictTitle(c)}</p>
-          <p className={classes.fine} style={{ fontSize: 13 }}>
-            Checked against <span style={{ color: "#c9d1e0" }}>{c.readiness.targetRaid}</span> · snapshot{" "}
-            {snapshotAge(c.fetchedAt)}
-          </p>
-        </div>
+      <div className={classes.stats}>
+        <dl className={classes.statRow}>
+          <Stat label="Item level" {...itemLevel} />
+          <Stat label="GearScore" {...gearScore} />
+          <Stat
+            label="Gaps to close"
+            value={String(gaps)}
+            note={levelling ? "still levelling" : gaps === 0 ? "none found" : "see below"}
+            color={gaps === 0 && !levelling ? OK : WARN}
+          />
+        </dl>
+        <p className={classes.fine}>
+          Checked against <span style={{ color: "#c9d1e0" }}>{c.readiness.targetRaid}</span> · snapshot{" "}
+          {snapshotAge(c.fetchedAt)}
+        </p>
       </div>
     </section>
   );

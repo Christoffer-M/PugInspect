@@ -1,6 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "./index.js";
-import { foreverCharacters, foreverSnapshots } from "./schema.js";
+import { foreverCharacters, foreverItemLevels, foreverSnapshots } from "./schema.js";
 import type { ForeverProfile, ForeverSnapshotKind } from "../schema/services/forever/model.js";
 import { createLogger } from "../schema/utils/logger.js";
 
@@ -95,5 +95,37 @@ export async function persistForeverSnapshots(
       });
   } catch (err) {
     logger.error("DB cache write failed (forever)", { key, error: String(err) });
+  }
+}
+
+export type ForeverItemLevel = { itemId: number; level: number; source: "blizzard" | "wowhead" };
+
+/** Saved item levels for the ids we have. A DB failure reads as "none saved". */
+export async function readForeverItemLevels(itemIds: number[]): Promise<Map<number, number>> {
+  if (itemIds.length === 0) return new Map();
+  try {
+    const rows = await getDb()
+      .select({ itemId: foreverItemLevels.itemId, level: foreverItemLevels.level })
+      .from(foreverItemLevels)
+      .where(inArray(foreverItemLevels.itemId, itemIds));
+    return new Map(rows.map((r) => [r.itemId, r.level]));
+  } catch (err) {
+    logger.error("DB cache read failed (forever item levels)", { error: String(err) });
+    return new Map();
+  }
+}
+
+/** Non-fatal like every cache write here. */
+export async function persistForeverItemLevels(items: ForeverItemLevel[]): Promise<void> {
+  try {
+    await getDb()
+      .insert(foreverItemLevels)
+      .values(items)
+      .onConflictDoUpdate({
+        target: foreverItemLevels.itemId,
+        set: { level: sql`excluded.level`, source: sql`excluded.source`, fetchedAt: sql`excluded.fetched_at` },
+      });
+  } catch (err) {
+    logger.error("DB cache write failed (forever item levels)", { error: String(err) });
   }
 }

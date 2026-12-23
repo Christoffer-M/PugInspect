@@ -396,43 +396,63 @@
   padding: 3px 9px;
 }
 
-.verdict {
-  flex: 1 1 300px;
+.stats {
+  flex: 1 1 390px;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  border-left: 1px solid rgba(61, 79, 110, 0.4);
-  padding-left: 24px;
-}
-
-@media (max-width: 760px) {
-  .verdict {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid rgba(61, 79, 110, 0.4);
-    padding-top: 18px;
-  }
-}
-
-.verdictRing {
-  width: 76px;
-  height: 76px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 3px solid;
-  display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  font-family: Marcellus, Georgia, serif;
-  font-size: 30px;
-  line-height: 1;
+  gap: 12px;
 }
 
-.verdictTitle {
-  margin: 0 0 4px;
-  font-size: 17px;
-  font-weight: 600;
-  color: #e6ebf5;
+.statRow {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stat {
+  padding: 0 16px;
+  border-left: 1px solid rgba(61, 79, 110, 0.4);
+}
+
+.stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.stat:last-child {
+  padding-right: 0;
+}
+
+.statLabel {
+  font-size: 13px;
+  color: #a9b4c8;
+}
+
+.statValue {
+  margin: 2px 0 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.statNote {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #8a96aa;
+}
+
+@media (max-width: 480px) {
+  .stat {
+    padding: 0 10px;
+  }
+
+  .statValue {
+    font-size: 28px;
+  }
 }
 
 .checks {
@@ -543,6 +563,14 @@
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #8a96aa;
+}
+
+.gearLevel {
+  margin-left: 8px;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 12px;
+  color: #c9d1e0;
 }
 
 .gearName {

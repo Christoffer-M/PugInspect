@@ -7,6 +7,8 @@ import { dedupeInFlight } from "../../utils/helpers.js";
 import { markCache, markStale, withSpan } from "../../utils/spans.js";
 import { isMissingCharacter, markMissingCharacter } from "../../utils/missingCharacters.js";
 import { VALID_REGIONS } from "../../utils/regions.js";
+import { GEAR_SLOTS } from "./forever.mapper.js";
+import { resolveForeverItemLevels } from "./itemLevels.js";
 import type { ForeverBundle, ForeverProfile, ForeverSnapshotData, ForeverSnapshotKind } from "./model.js";
 
 const logger = createLogger({ service: "Forever" });
@@ -83,7 +85,7 @@ export class ForeverService {
     const cached = await readForeverSnapshots(key);
     if (cached.some((r) => r.kind === "profile" && !r.expired)) {
       markCache("forever", "hit");
-      return { bundle: bundleFromRows(cached)!, slug };
+      return { bundle: await this.withItemLevels(bundleFromRows(cached)!, region), slug };
     }
     markCache("forever", "miss");
 
@@ -93,7 +95,16 @@ export class ForeverService {
     }
 
     const bundle = await dedupeInFlight(this.inFlight, `${region}:${slug}`, () => this.fetchBundle(key));
-    return bundle ? { bundle, slug } : null;
+    return bundle ? { bundle: await this.withItemLevels(bundle, region), slug } : null;
+  }
+
+  /** Runs on cached bundles too, so a level that failed last time is picked up
+   *  without waiting for the next gear refresh. */
+  private static async withItemLevels(bundle: ForeverBundle, region: string): Promise<ForeverBundle> {
+    const ids = (bundle.equipment?.equipped_items ?? [])
+      .filter((it) => GEAR_SLOTS.includes(it.slot.type))
+      .map((it) => it.item.id);
+    return { ...bundle, itemLevels: await resolveForeverItemLevels(ids, region) };
   }
 
   private static async fetchBundle(key: ForeverKey): Promise<ForeverBundle | null> {

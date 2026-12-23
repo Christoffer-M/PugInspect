@@ -60,7 +60,7 @@ export const ForeverPage: React.FC<{
                 </span>
                 <span className={classes.spacer} />
                 <span>
-                  Blizzard profile API · refreshed hourly · not affiliated with Blizzard Entertainment ·{" "}
+                  Blizzard profile API · some item levels from Wowhead · refreshed hourly · not affiliated with Blizzard Entertainment ·{" "}
                   <Link to="/privacy-policy">Privacy Policy</Link>
                 </span>
               </div>

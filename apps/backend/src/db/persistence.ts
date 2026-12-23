@@ -13,6 +13,7 @@ import {
   characterAchievements,
   characterLinks,
   rosters,
+  foreverItemLevels,
   foreverSnapshots,
 } from "./schema.js";
 import type { RaiderIoCharacterApiResponse } from "../schema/services/raiderIo/model/CharacterApiResponse.js";
@@ -851,6 +852,7 @@ export const RETENTION: { label: string; table: PgTable; id: PgColumn; fetchedAt
   { label: "equipment", table: characterEquipmentSnapshots, id: characterEquipmentSnapshots.id, fetchedAt: characterEquipmentSnapshots.fetchedAt, days: 30 },
   { label: "achievements", table: characterAchievements, id: characterAchievements.id, fetchedAt: characterAchievements.fetchedAt, days: 30 },
   { label: "forever", table: foreverSnapshots, id: foreverSnapshots.id, fetchedAt: foreverSnapshots.fetchedAt, days: 30 },
+  { label: "forever_items", table: foreverItemLevels, id: foreverItemLevels.itemId, fetchedAt: foreverItemLevels.fetchedAt, days: 30 },
 ];
 
 /**

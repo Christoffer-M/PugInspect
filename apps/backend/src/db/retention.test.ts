@@ -20,4 +20,8 @@ describe("Forever snapshots", () => {
   it("are covered by the daily prune", () => {
     expect(RETENTION.map((r) => r.label)).toContain("forever");
   });
+
+  it("cover saved item levels too", () => {
+    expect(RETENTION.map((r) => r.label)).toContain("forever_items");
+  });
 });

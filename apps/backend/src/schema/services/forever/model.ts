@@ -3,7 +3,8 @@
 // __fixtures__/ (2026-12-19). Only the fields we read are modeled.
 //
 // What differs from retail: no realm anywhere (characters are `first-surname`
-// per region), no active_spec, no item level on the profile or on any item.
+// per region), no active_spec, no item level on the profile or on any item
+// (itemLevels.ts looks those up elsewhere).
 // ---------------------------------------------------------------------------
 
 interface Link {
@@ -176,4 +177,6 @@ export type ForeverSnapshotKind = keyof ForeverSnapshotData;
 export type ForeverBundle = { profile: ForeverProfile } & Partial<Omit<ForeverSnapshotData, "profile">> & {
   /** Unix seconds of the profile snapshot — "snapshot 14 min ago". */
   fetchedAt: number;
+  /** Item id → item level, for the equipped items whose level is known. */
+  itemLevels?: ReadonlyMap<number, number>;
 };

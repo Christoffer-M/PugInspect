@@ -310,6 +310,18 @@ export type ForeverGear = {
   enchantedSlots: Scalars['Int']['output'];
   /** Equipped slots, shirt and tabard excluded. */
   filledSlots: Scalars['Int']['output'];
+  /**
+   * GearScore as the TacoTip addon computes it. Counts only items whose level is
+   * known, so it is a minimum when itemLevelCount is below filledSlots.
+   */
+  gearScore?: Maybe<Scalars['Int']['output']>;
+  /**
+   * Average item level over the items whose level is known; null when none is.
+   * Approximate when itemLevelCount is below filledSlots.
+   */
+  itemLevel?: Maybe<Scalars['Float']['output']>;
+  /** How many of the filled slots have a known item level. */
+  itemLevelCount: Scalars['Int']['output'];
   items: Array<ForeverGearItem>;
   tierSets: Array<ForeverTierSet>;
   /** Slots that can hold an item: one fewer with a two-hander in the main hand. */
@@ -325,6 +337,8 @@ export type ForeverGearItem = {
   enchantable: Scalars['Boolean']['output'];
   iconUrl?: Maybe<Scalars['String']['output']>;
   itemId: Scalars['Int']['output'];
+  /** Null when neither Blizzard nor Wowhead could name it. */
+  itemLevel?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
   /** Blizzard quality token: RARE, EPIC, … */
   quality: Scalars['String']['output'];
@@ -970,7 +984,7 @@ export type ForeverCharacterQueryVariables = Exact<{
 }>;
 
 
-export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, totalPoints: number, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', filledSlots: number, totalSlots: number, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, itemId: number, name: string, quality: string, iconUrl?: string | null, enchantable: boolean, enchant?: string | null }>, tierSets: Array<{ __typename?: 'ForeverTierSet', name: string, equippedCount: number }> } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', targetRaid: string, levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, gaps: number, missing: Array<string> }> } } | null };
+export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, totalPoints: number, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', itemLevel?: number | null, gearScore?: number | null, itemLevelCount: number, filledSlots: number, totalSlots: number, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, itemId: number, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null }>, tierSets: Array<{ __typename?: 'ForeverTierSet', name: string, equippedCount: number }> } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', targetRaid: string, levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, gaps: number, missing: Array<string> }> } } | null };
 
 export type MythicPlusSpecStatsQueryVariables = Exact<{
   zoneId?: InputMaybe<Scalars['Int']['input']>;
@@ -1407,6 +1421,9 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
       }
     }
     gear {
+      itemLevel
+      gearScore
+      itemLevelCount
       filledSlots
       totalSlots
       enchantableSlots
@@ -1417,6 +1434,7 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
         name
         quality
         iconUrl
+        itemLevel
         enchantable
         enchant
       }

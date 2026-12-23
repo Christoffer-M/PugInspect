@@ -6,7 +6,8 @@ reports. Step 0 was verified against the live API on 2026-12-19. Revised
 2026-12-20: Forever is a **separate backend module with its own tables**, not
 a reserved realm inside the retail data path (see "Architecture"). Revised
 2026-12-21 to record the choices PR #158 made and what PR #157 ended up
-changing.
+changing. Revised 2026-12-23: item level and GearScore are shown, see "Item
+level and GearScore".
 Screens: [PugInspect Forever canvas](https://claude.ai/artifact/Bte2ptArjxeLhLtPgyGYZd)
 (private; names, items and numbers on it are placeholder).
 
@@ -20,11 +21,11 @@ What that means for an applicant-vetting tool:
 | PugInspect feature | Forever |
 | --- | --- |
 | Profile, gear | yes (Blizzard profile API, verified 2026-12-19) |
-| Item level | **no** — neither the profile nor any equipped item carries one (verified) |
+| Item level | **not from the profile or equipment** (verified), but each item's level can be looked up, see "Item level and GearScore" |
 | Raid progression | **not from `/encounters/raids`** — it answers 200 with no data for every character tried. Boss kill counts come from `achievements/statistics` instead (verified) |
 | Mythic+ rating / best runs / leaderboard crawl | no — `mythic-keystone-profile` is an empty shell and the season index 404s (verified) |
 | Raider.IO recent runs + score colour | no |
-| WarcraftLogs parses | **unverified** — WCL may or may not have a Forever partition |
+| WarcraftLogs parses | WCL has Forever (`forever.warcraftlogs.com`), but our API key gets a 401 there until its owner opts in to new rate limits on their WCL profile. Check first whether those limits also apply to the retail site |
 | Enchants / sockets / tier sets | different rules at level 60 |
 | Character directory, autocomplete, sitemap | not for Forever — and with its own tables, nothing reaches the retail ones |
 
@@ -91,7 +92,8 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
   `ruleset` instead.
 - **`/equipment`:** 200. Slots include `SHIRT`, `TABARD`, `RANGED` and `AMMO`,
   and `equipped_item_sets` (tier sets) is present. **No item has a `level`**,
-  so there is no item level to show or average. `enchantments[]` has the
+  so item level has to come from elsewhere (see "Item level and GearScore").
+  `enchantments[]` has the
   retail shape (`display_string`, `source_item`, `enchantment_id`,
   `enchantment_slot: {type: PERMANENT}`). Armor kits (`Thick Armor Kit`) and
   reputation shoulder enchants (`Flame Mantle of the Dawn`) appear there as
@@ -100,8 +102,8 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
 - **Item icons:** `/data/wow/media/item/{id}` in `static-forever-{region}`
   answers 200 for both new and Classic item ids. Icons are served from
   `render.worldofwarcraft.com/forever-eu/icons/…`. `/data/wow/item/{id}`
-  404s for every id tried, in both the unpinned and pinned namespace. We only
-  call media, so this does not affect us, but `resolveItemIcons` has to keep
+  404s for most ids (3 of 17 answered for the test character on 2026-12-22;
+  none of the ids first tried did). For icons we only call media, but `resolveItemIcons` has to keep
   the `forever-` in the namespace.
 - **`/character-media`:** 200 for every character tried. The asset keys are
   `main-raw`, `main-sd-raw`, `avatar` and `avatar-sd`, so the existing
@@ -171,7 +173,7 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
   Until we know which statistics Forever's own raids use, the panel can only
   show the Classic raids (Onyxia confirmed). Ship phase 1 with that, or leave
   raids out, rather than show an empty progression box.
-- **No item level anywhere.** The retail gear path is built on item level
+- **No item level in the profile API.** The retail gear path is built on item level
   (`gear.mapper.ts` reads `it.level.value` for every row and for
   `computeEquippedItemLevel`; the profile mapper and persistence read
   `equipped_item_level`). Forever gets its own gear mapper whose item row
@@ -199,8 +201,7 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
 - The `character-media` delay after a character first appears.
 - KR / TW (only EU and US were probed). PR #158's search offers only EU and
   US; a direct `/forever/kr/...` or `/forever/tw/...` link still works.
-- Whether WarcraftLogs has a Forever partition (not an API question for
-  Blizzard).
+- What opting our WarcraftLogs key in to Forever does to its rate limits.
 
 **Availability gotchas the product has to handle**
 
@@ -212,15 +213,15 @@ The test character used there is `garretz-garretz` (EU, level 60 warrior).
 - `character-media` can stay 404 for **hours** (reports of overnight to ~12h)
   after the character first appears. The avatar needs a fallback (the canvas
   already draws a class-coloured initial).
-- `/data/wow/item/{id}` 404s in `static-forever` (verified for every id we
-  tried). Item icon lookup (`blizzard.services.ts` `resolveItemIcons`) uses
+- `/data/wow/item/{id}` 404s in `static-forever` for most ids. Item icon lookup (`blizzard.services.ts` `resolveItemIcons`) uses
   `/data/wow/media/item/{id}`, and that answered 200 in
   `static-forever-{region}`, so icons should mostly work. The gear row should
   still look right with no icon.
 
 ## The product: a readiness check, not a scoreboard
 
-At sixty there is no rating to sort by, and item level barely spreads. What a
+At sixty there is no rating to sort by, and item level barely spreads (it and
+GearScore are in the header as context, not as the verdict). What a
 Forever raid lead screens for is preparation, and that is a checklist:
 
 - every slot filled, and **enchanted** (a bare cloak or weapon is the tell)
@@ -355,6 +356,32 @@ later is deleting a folder, a route file and two tables.
 **What it costs:** one migration, and a second, smaller set of mappers. The
 gear and profile mappers would have needed Forever branches anyway.
 
+## Item level and GearScore
+
+Added 2026-12-23. Equipment names items without their level, so
+`forever/itemLevels.ts` looks each item up once, in this order:
+
+1. `forever_item_levels`, our own table, keyed on item id;
+2. Blizzard `/data/wow/item/{id}` in `static-forever-{region}` (`level`);
+3. Wowhead's Forever tooltip, `nether.wowhead.com/forever/tooltip/item/{id}`:
+   JSON whose `tooltip` HTML says `Item Level 63`. Unofficial and undocumented.
+
+- **Never use Classic data as a fallback.** Ids are shared but levels differ:
+  Onyxia Blood Talisman (18406) is 65 in Forever and 74 in Classic.
+- Rows are pruned after 30 days with the other upstream data. That keeps to
+  Blizzard's limit and picks up levels a patch changed.
+- A failed lookup is never saved. The item is left alone for 15 minutes, in
+  process, then tried again on the next view. The page never fails over this:
+  a missing level reads "~64, 15 of 17 items", and GearScore "739+".
+- Shirt, tabard and ammo are not looked up or counted.
+
+GearScore (`forever/gearScore.ts`) is TacoTip's Forever formula
+([gearscore.lua](https://github.com/ssdeanx/TacoTip-Gearscore-TBC)), including
+its hunter weighting (ranged up, melee down) and the halving of a two-hander
+worn with an off hand. Garretz comes to item level 63 and GearScore 818. It has
+not been compared with the addon in game. The formula for item level 100 and up
+is left out, and the colour tiers are 200 points wide; both are `SEASON-CONFIG`.
+
 ## The diff
 
 **New** — the backend module, migration, GraphQL types and frontend routes
@@ -375,7 +402,8 @@ panel, the rankings panel (until WCL).
   has no Forever equivalent, and a sitemap of only looked-up characters is
   not worth it. Lookups are typed; the "recently viewed" strip is local
   history. Forever has its own tables, so nothing reaches the retail ones.
-- **WCL parses.** Add the rankings panel the day someone confirms a partition.
+- **WCL parses.** Forever has a WarcraftLogs site; the rankings panel waits for
+  our API key to be opted in (see the table at the top).
 - **Roster Check.** See above — the reuse is in the half that was already
   cheap. Two screens is the whole of phase 1.
 - **Per-class enchant rules.** Phase 2.
@@ -420,8 +448,8 @@ are also about 4:1. That is a separate retail fix.
 gear grid, there is no wrong-enchant flag and no Rankings panel. It still
 differs from what was built in two ways. It counts 10 enchantable slots
 ("8 of 10"); #158 counts up to 11, depending on what is in the off hand and
-ranged slots. Its gear rows show an item level ("i78"), which the API does
-not have; #158 leaves it out.
+ranged slots. Its gear rows show an item level ("i78"), which #158 left out;
+the rows have it since 2026-12-23.
 
 ## Phase 1, in order
 

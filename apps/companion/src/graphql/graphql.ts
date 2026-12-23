@@ -310,6 +310,18 @@ export type ForeverGear = {
   enchantedSlots: Scalars['Int']['output'];
   /** Equipped slots, shirt and tabard excluded. */
   filledSlots: Scalars['Int']['output'];
+  /**
+   * GearScore as the TacoTip addon computes it. Counts only items whose level is
+   * known, so it is a minimum when itemLevelCount is below filledSlots.
+   */
+  gearScore?: Maybe<Scalars['Int']['output']>;
+  /**
+   * Average item level over the items whose level is known; null when none is.
+   * Approximate when itemLevelCount is below filledSlots.
+   */
+  itemLevel?: Maybe<Scalars['Float']['output']>;
+  /** How many of the filled slots have a known item level. */
+  itemLevelCount: Scalars['Int']['output'];
   items: Array<ForeverGearItem>;
   tierSets: Array<ForeverTierSet>;
   /** Slots that can hold an item: one fewer with a two-hander in the main hand. */
@@ -325,6 +337,8 @@ export type ForeverGearItem = {
   enchantable: Scalars['Boolean']['output'];
   iconUrl?: Maybe<Scalars['String']['output']>;
   itemId: Scalars['Int']['output'];
+  /** Null when neither Blizzard nor Wowhead could name it. */
+  itemLevel?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
   /** Blizzard quality token: RARE, EPIC, … */
   quality: Scalars['String']['output'];

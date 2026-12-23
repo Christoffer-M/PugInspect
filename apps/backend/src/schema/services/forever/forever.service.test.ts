@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { ForeverService, foreverSlug } from "./forever.service.js";
 import { persistForeverSnapshots, readForeverSnapshots, type ForeverSnapshotRow } from "../../../db/forever.js";
+import { resolveForeverItemLevels } from "./itemLevels.js";
 import { clearMissingCharacters } from "../../utils/missingCharacters.js";
 
 vi.mock("../../../db/forever.js", () => ({
   readForeverSnapshots: vi.fn(),
   persistForeverSnapshots: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("./itemLevels.js", () => ({ resolveForeverItemLevels: vi.fn() }));
 
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8"));
@@ -60,6 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearMissingCharacters();
   vi.mocked(readForeverSnapshots).mockResolvedValue([]);
+  vi.mocked(resolveForeverItemLevels).mockResolvedValue(new Map([[16731, 63]]));
 });
 
 describe("foreverSlug", () => {
@@ -118,6 +121,24 @@ describe("ForeverService.getCharacter", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(found?.bundle.equipment).toBeDefined();
     expect(found?.bundle.fetchedAt).toBe(1_797_000_000);
+  });
+
+  it("adds item levels to fetched and cached characters alike, without shirt or tabard", async () => {
+    blizzard();
+    const fetched = await ForeverService.getCharacter("EU", nextName());
+    vi.mocked(readForeverSnapshots).mockResolvedValue([
+      row("profile", fixture("character-profile.json")),
+      row("equipment", fixture("equipment.json")),
+    ]);
+    const cached = await ForeverService.getCharacter("EU", nextName());
+
+    for (const found of [fetched, cached]) expect(found?.bundle.itemLevels?.get(16731)).toBe(63);
+    const calls = vi.mocked(resolveForeverItemLevels).mock.calls;
+    expect(calls).toHaveLength(2);
+    for (const [ids, region] of calls) {
+      expect(ids.sort()).toEqual([13967, 16731, 275737, 278920, 280022]);
+      expect(region).toBe("eu");
+    }
   });
 
   it("returns null for a 404 and remembers it, even with an old snapshot on file", async () => {
