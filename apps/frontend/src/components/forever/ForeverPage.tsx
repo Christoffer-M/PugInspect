@@ -10,6 +10,7 @@ import "./foreverTheme.css";
 /**
  * The Forever section's chassis: the retail page background with a gold glow,
  * its own header (logo, Retail / Forever switch, optional search) and footer.
+ * Everything sits in the default Container, the same width as the retail pages.
  * While mounted it puts data-game="forever" on <html>, which swaps Mantine's
  * accent and heading font for the Forever ones (foreverTheme.css).
  */
@@ -34,7 +35,7 @@ export const ForeverPage: React.FC<{
       <div className={classes.glow} />
       <AppShell header={{ height: 60 }} className={pageClasses.shell}>
         <AppShell.Header className={classes.header}>
-          <Container size={1232} h="100%">
+          <Container h="100%">
             <div className={classes.headerRow}>
               <Link to="/forever" className={classes.logo}>
                 PugInspect
@@ -50,18 +51,20 @@ export const ForeverPage: React.FC<{
           </Container>
         </AppShell.Header>
         <AppShell.Main pb="lg">
-          {children}
+          <Container>{children}</Container>
           <footer className={classes.footer}>
-            <div className={classes.footerRow}>
-              <span>
-                Scores, parses and Mythic+ live on <Link to="/">the retail site</Link>.
-              </span>
-              <span className={classes.spacer} />
-              <span>
-                Blizzard profile API · refreshed hourly · not affiliated with Blizzard Entertainment ·{" "}
-                <Link to="/privacy-policy">Privacy Policy</Link>
-              </span>
-            </div>
+            <Container>
+              <div className={classes.footerRow}>
+                <span>
+                  Scores, parses and Mythic+ live on <Link to="/">the retail site</Link>.
+                </span>
+                <span className={classes.spacer} />
+                <span>
+                  Blizzard profile API · refreshed hourly · not affiliated with Blizzard Entertainment ·{" "}
+                  <Link to="/privacy-policy">Privacy Policy</Link>
+                </span>
+              </div>
+            </Container>
           </footer>
         </AppShell.Main>
       </AppShell>
