@@ -7,6 +7,7 @@ import { ReadinessPanel } from "../components/forever/ReadinessPanel";
 import { ForeverGearGrid } from "../components/forever/ForeverGearGrid";
 import { BuildPanel, ProfessionsPanel, RaidsPanel } from "../components/forever/ForeverSidePanels";
 import { ForeverNotFound } from "../components/forever/ForeverNotFound";
+import { foreverRobots } from "../components/forever/foreverRobots";
 import { displayFromSlug, foreverSlug } from "../components/forever/foreverName";
 import { useForeverCharacterQuery } from "../queries/forever-character";
 import { useForeverHistory } from "../hooks/useForeverHistory";
@@ -19,7 +20,10 @@ const REGIONS = new Set(["eu", "us", "kr", "tw"]);
 export const Route = createFileRoute("/forever/$region/$name")({
   component: ForeverCharacterPage,
   head: ({ params }) => ({
-    meta: [{ title: `${displayFromSlug(foreverSlug(params.name) ?? params.name)} · Forever | PugInspect` }],
+    meta: [
+      { title: `${displayFromSlug(foreverSlug(params.name) ?? params.name)} · Forever | PugInspect` },
+      ...foreverRobots,
+    ],
   }),
 });
 

@@ -27,6 +27,7 @@ import { SearchHistoryDrawer } from "../search/SearchHistoryDrawer/SearchHistory
 import CharacterSearchInput from "../search/CharacterSearchInput";
 import classes from "./Header.module.css";
 import { GameSwitch } from "./GameSwitch";
+import { config } from "../../config";
 
 const logoTextStyle: React.CSSProperties = {
   fontFamily: "Space Grotesk, system-ui, sans-serif",
@@ -129,9 +130,11 @@ const Header: React.FC = () => {
           <Group h="100%" justify="space-between" wrap="nowrap">
             <Group gap="md" wrap="nowrap" style={{ flexShrink: 0 }}>
               <Logo onClick={() => navigate({ to: "/" })} />
-              <Box visibleFrom="sm">
-                <GameSwitch current="retail" />
-              </Box>
+              {config.foreverListed && (
+                <Box visibleFrom="sm">
+                  <GameSwitch current="retail" />
+                </Box>
+              )}
             </Group>
             {!matchRoute({ from: "/" }) && (
               <Flex justify="center" align="center" style={{ flex: 1, minWidth: 0 }}>
@@ -237,15 +240,17 @@ const Header: React.FC = () => {
             navigate({ to: "/roster" });
           }}
         />
-        <NavRow
-          icon={<IconHourglass size={17} color="#d9ab52" />}
-          label="WoW: Forever"
-          desc="Raid readiness for level 60s"
-          onClick={() => {
-            setNavOpen(false);
-            navigate({ to: "/forever" });
-          }}
-        />
+        {config.foreverListed && (
+          <NavRow
+            icon={<IconHourglass size={17} color="#d9ab52" />}
+            label="WoW: Forever"
+            desc="Raid readiness for level 60s"
+            onClick={() => {
+              setNavOpen(false);
+              navigate({ to: "/forever" });
+            }}
+          />
+        )}
         <NavRow
           icon={<IconHistory size={17} color="#8b7fd4" />}
           label="Recent"

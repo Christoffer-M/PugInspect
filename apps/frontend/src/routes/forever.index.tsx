@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getClassColor } from "@repo/ui";
 import { ForeverPage } from "../components/forever/ForeverPage";
+import { foreverRobots } from "../components/forever/foreverRobots";
 import { ForeverSearchForm } from "../components/forever/ForeverSearchForm";
 import { useForeverHistory, type ForeverHistoryEntry } from "../hooks/useForeverHistory";
 import classes from "../components/forever/Forever.module.css";
@@ -62,7 +63,7 @@ const ForeverHome: React.FC = () => {
 export const Route = createFileRoute("/forever/")({
   // Keep the title in sync with scripts/prerender.mjs.
   head: () => ({
-    meta: [{ title: "WoW: Forever Raid Readiness Check | PugInspect" }],
+    meta: [{ title: "WoW: Forever Raid Readiness Check | PugInspect" }, ...foreverRobots],
   }),
   component: ForeverHome,
 });
