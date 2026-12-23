@@ -34,7 +34,7 @@ import type {
   ForeverStatisticCategory,
   ForeverStatistics,
 } from "./model.js";
-import { gearScore } from "./gearScore.js";
+import { gearScore, isTwoHander } from "./gearScore.js";
 
 /** The hand-maintained rules, injectable so tests can exercise checks the
  *  shipped config leaves off (caps, attunement). */
@@ -124,6 +124,31 @@ function permanentEnchant(it: ForeverEquippedItem) {
   return it.enchantments?.find((e) => e.enchantment_slot?.type === "PERMANENT");
 }
 
+/** Item level as the game's character panel works it out: 16 slots, without
+ *  the ranged one, where an empty slot counts as 0. Checked in game on
+ *  2026-12-24: 61.00 fully geared and 44.06 with four items off. A two-hander
+ *  fills both hands, as on retail; not confirmed in game for Forever.
+ *  Items with no known level are left out; null when none is known. */
+export function averageItemLevel(
+  bySlot: ReadonlyMap<string, ForeverEquippedItem>,
+  itemLevels: ReadonlyMap<number, number>
+): number | null {
+  const fillsBothHands = isTwoHander(bySlot.get("MAIN_HAND")) && !bySlot.has("OFF_HAND");
+  let total = 0;
+  let slots = 0;
+  let known = 0;
+  for (const slot of GEAR_SLOTS) {
+    if (slot === "RANGED") continue;
+    const it = bySlot.get(slot === "OFF_HAND" && fillsBothHands ? "MAIN_HAND" : slot);
+    const level = it ? itemLevels.get(it.item.id) : 0;
+    if (level === undefined) continue;
+    total += level;
+    slots++;
+    if (it) known++;
+  }
+  return known > 0 ? total / slots : null;
+}
+
 export function mapForeverGear(
   equipment: ForeverEquipment,
   enchantableSlots: string[],
@@ -152,7 +177,7 @@ export function mapForeverGear(
   });
 
   // A two-hander leaves the off hand empty by design, not by neglect.
-  const twoHanded = bySlot.get("MAIN_HAND")?.inventory_type?.type === "TWOHWEAPON";
+  const twoHanded = isTwoHander(bySlot.get("MAIN_HAND"));
   const setCounts = new Map<number, number>();
   for (const it of equipment.equipped_items) {
     const id = it.set?.item_set.id;
@@ -160,12 +185,11 @@ export function mapForeverGear(
   }
 
   const enchantable = items.filter((i) => i.enchantable);
-  const levels = items.flatMap((i) => i.itemLevel ?? []);
   return {
     items,
-    itemLevel: levels.length > 0 ? levels.reduce((sum, l) => sum + l, 0) / levels.length : null,
+    itemLevel: averageItemLevel(bySlot, itemLevels),
     gearScore: gearScore(equipment.equipped_items, itemLevels, className),
-    itemLevelCount: levels.length,
+    itemLevelCount: items.filter((i) => i.itemLevel !== null).length,
     filledSlots: items.length,
     totalSlots: GEAR_SLOTS.length - (twoHanded ? 1 : 0),
     enchantableSlots: enchantable.length,

@@ -73,8 +73,9 @@ export const foreverTypedefs = gql`
   type ForeverGear {
     items: [ForeverGearItem!]!
     """
-    Average item level over the items whose level is known; null when none is.
-    Approximate when itemLevelCount is below filledSlots.
+    Average item level as the game's character panel shows it: no ranged weapon,
+    empty slots as 0. Null when no item's level is known, approximate when
+    itemLevelCount is below filledSlots.
     """
     itemLevel: Float
     """

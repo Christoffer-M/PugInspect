@@ -19,13 +19,13 @@ export function headerStats(gear: GearTotals | null | undefined): { itemLevel: H
     return { itemLevel: unknown, gearScore: unknown };
   }
   const partial = gear.itemLevelCount < gear.filledSlots;
-  // Rounded down, as the game and the addon show it.
-  const level = Math.floor(gear.itemLevel);
+  // Rounded, as when inspecting someone in game (59.63 reads 60 there).
+  const level = Math.round(gear.itemLevel);
   const tier = gearScoreTier(gear.gearScore);
   return {
     itemLevel: {
       value: partial ? `~${level}` : String(level),
-      note: partial ? `${gear.itemLevelCount} of ${gear.filledSlots} items` : `${gear.filledSlots} items, average`,
+      note: partial ? `${gear.itemLevelCount} of ${gear.filledSlots} items` : "as in game",
     },
     gearScore: {
       value: partial ? `${gear.gearScore}+` : String(gear.gearScore),

@@ -312,8 +312,9 @@ export type ForeverGear = {
    */
   gearScore?: Maybe<Scalars['Int']['output']>;
   /**
-   * Average item level over the items whose level is known; null when none is.
-   * Approximate when itemLevelCount is below filledSlots.
+   * Average item level as the game's character panel shows it: no ranged weapon,
+   * empty slots as 0. Null when no item's level is known, approximate when
+   * itemLevelCount is below filledSlots.
    */
   itemLevel?: Maybe<Scalars['Float']['output']>;
   /** How many of the filled slots have a known item level. */

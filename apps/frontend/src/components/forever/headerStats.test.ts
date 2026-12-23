@@ -6,8 +6,8 @@ const gear = (over = {}) => ({ itemLevel: 63, gearScore: 818, itemLevelCount: 17
 
 describe("headerStats", () => {
   it("shows both numbers plainly when every item's level is known", () => {
-    const { itemLevel, gearScore } = headerStats(gear({ itemLevel: 63.9 }));
-    expect(itemLevel).toMatchObject({ value: "63", note: "17 items, average" });
+    const { itemLevel, gearScore } = headerStats(gear({ itemLevel: 62.56 }));
+    expect(itemLevel).toMatchObject({ value: "63", note: "as in game" });
     expect(gearScore).toMatchObject({ value: "818", note: "Epic tier" });
   });
 

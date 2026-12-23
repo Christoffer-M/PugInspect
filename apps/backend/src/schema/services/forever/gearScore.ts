@@ -47,7 +47,7 @@ const TWO_HAND_MOD = 2;
 const HUNTER_RANGED = 5.3224;
 const HUNTER_MELEE = 0.3164;
 
-const isTwoHander = (it: ForeverEquippedItem | undefined) => it?.inventory_type?.type === "TWOHWEAPON";
+export const isTwoHander = (it: ForeverEquippedItem | undefined) => it?.inventory_type?.type === "TWOHWEAPON";
 
 /** One item's score before any class or dual-wield weighting. */
 export function itemGearScore(it: ForeverEquippedItem, itemLevel: number): number {

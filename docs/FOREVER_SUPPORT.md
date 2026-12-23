@@ -380,6 +380,12 @@ So `forever/itemLevels.ts` loads the levels from the game's own item table:
 - An item too new for our copy has no level until the next refresh: the header
   then reads "~64, 15 of 17 items", and GearScore "739+".
 - Shirt, tabard and ammo are not counted.
+- **The average follows the game's character panel**, not TacoTip's: 16 slots,
+  no ranged weapon, an empty slot counts as 0. Checked in game on 2026-12-24
+  (Ceases Cease: 61.00 fully geared, 44.06 with four items off, where TacoTip
+  says 60.2 and 57.9). The header rounds it, as the inspect window seems to
+  (Milvus Marckx: 59.63, shown as 60.00). Counting a two-hander for both hands
+  is retail's rule and not confirmed on Forever.
 
 Wowhead's tooltip endpoint was the first version. It was dropped because their
 staff say scraping is not allowed.
@@ -387,8 +393,11 @@ staff say scraping is not allowed.
 GearScore (`forever/gearScore.ts`) is TacoTip's Forever formula
 ([gearscore.lua](https://github.com/ssdeanx/TacoTip-Gearscore-TBC)), including
 its hunter weighting (ranged up, melee down) and the halving of a two-hander
-worn with an off hand. Garretz comes to item level 63 and GearScore 818. It has
-not been compared with the addon in game. The formula for item level 100 and up
+worn with an off hand. Garretz comes to item level 63 and GearScore 818.
+Compared in game on 2026-12-24: Ceases Cease matches (774). The hunter Milvus
+Marckx is 745 here and 744 in the addon, not explained: rounding each weapon
+down after the hunter weighting would give 744, but the addon's published code
+doesn't do that. The formula for item level 100 and up
 is left out, and the colour tiers are 200 points wide; both are `SEASON-CONFIG`.
 
 ## The diff
