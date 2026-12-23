@@ -1,7 +1,7 @@
 import { getQualityColor } from "@repo/ui";
 import type { ForeverCharacterData, ForeverGearItemData } from "../../queries/forever-character";
 import { slotLabel } from "./foreverName";
-import { DIM, MUTED, WARN } from "./colors";
+import { DIM, MUTED, qualityTextColor, WARN } from "./colors";
 import classes from "./Forever.module.css";
 
 function enchantState(item: ForeverGearItemData): { mark: string; text: string; color: string } {
@@ -12,18 +12,18 @@ function enchantState(item: ForeverGearItemData): { mark: string; text: string; 
 
 /** A gear row leads with enchant state: there is no item level in Forever. */
 const GearRow: React.FC<{ item: ForeverGearItemData }> = ({ item }) => {
-  const quality = getQualityColor(item.quality);
+  const border = getQualityColor(item.quality);
   const state = enchantState(item);
   return (
     <div className={classes.gearItem}>
       {item.iconUrl ? (
-        <img className={classes.gearIcon} src={item.iconUrl} alt="" loading="lazy" style={{ borderColor: quality }} />
+        <img className={classes.gearIcon} src={item.iconUrl} alt="" loading="lazy" style={{ borderColor: border }} />
       ) : (
-        <div className={classes.gearIcon} aria-hidden="true" style={{ borderColor: quality }} />
+        <div className={classes.gearIcon} aria-hidden="true" style={{ borderColor: border }} />
       )}
       <div className={classes.gearText}>
         <p className={classes.gearSlot}>{slotLabel(item.slot)}</p>
-        <p className={classes.gearName} style={{ color: quality }} title={item.name}>
+        <p className={classes.gearName} style={{ color: qualityTextColor(item.quality) }} title={item.name}>
           {item.name}
         </p>
         <p className={classes.gearEnchant} style={{ color: state.color }} title={state.text}>
