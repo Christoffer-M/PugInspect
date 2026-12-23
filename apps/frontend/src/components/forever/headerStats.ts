@@ -29,3 +29,22 @@ export function headerStats(gear: GearTotals | null | undefined): { itemLevel: H
     },
   };
 }
+
+/** How GearScore is worked out (gearScore.ts in the backend), in plain words. */
+export function gearScoreTip(gear: GearTotals | null | undefined, className: string | null | undefined): string {
+  const parts = [
+    "The total of every equipped item's points for item level, quality and slot. Two-handers count double, enchants don't count.",
+  ];
+  if (className?.toLowerCase() === "hunter") parts.push("For hunters, the ranged weapon counts for more and melee for less.");
+  parts.push("Same formula as the TacoTip addon.");
+  if (gear && gear.itemLevelCount < gear.filledSlots) {
+    parts.push(`Only ${gear.itemLevelCount} of ${gear.filledSlots} items have a known level, so the real score may be higher.`);
+  }
+  return parts.join(" ");
+}
+
+export function gapsTip(level: number, levelCap: number): string {
+  const tip =
+    "What this character still has to fix to be raid ready. Each slot that can be enchanted but isn't counts as one gap. See Raid readiness below for the list.";
+  return level < levelCap ? `${tip} Orange even at 0 until level ${levelCap}.` : tip;
+}

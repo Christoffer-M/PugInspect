@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gearScoreTier } from "./colors";
-import { headerStats } from "./headerStats";
+import { gapsTip, gearScoreTip, headerStats } from "./headerStats";
 
 const gear = (over = {}) => ({ itemLevel: 63, gearScore: 818, itemLevelCount: 17, filledSlots: 17, ...over });
 
@@ -22,6 +22,24 @@ describe("headerStats", () => {
       expect(headerStats(g).itemLevel).toMatchObject({ value: "–" });
       expect(headerStats(g).gearScore.value).toBe("–");
     }
+  });
+});
+
+describe("tooltips", () => {
+  it("mentions the hunter weighting only to hunters", () => {
+    expect(gearScoreTip(gear(), "Hunter")).toContain("ranged weapon counts for more");
+    expect(gearScoreTip(gear(), "Rogue")).not.toContain("ranged");
+  });
+
+  it("says when GearScore is a minimum", () => {
+    expect(gearScoreTip(gear({ itemLevelCount: 15 }), "Rogue")).toContain("Only 15 of 17 items");
+    expect(gearScoreTip(gear(), "Rogue")).not.toContain("Only");
+    expect(gearScoreTip(null, null)).not.toContain("Only");
+  });
+
+  it("explains an orange 0 only below the level cap", () => {
+    expect(gapsTip(47, 60)).toContain("until level 60");
+    expect(gapsTip(60, 60)).not.toContain("until level");
   });
 });
 

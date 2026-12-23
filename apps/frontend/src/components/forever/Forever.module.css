@@ -425,6 +425,13 @@
   color: #a9b4c8;
 }
 
+.statInfo {
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: #8a96aa;
+  cursor: help;
+}
+
 .statValue {
   margin: 2px 0 0;
   font-size: 36px;

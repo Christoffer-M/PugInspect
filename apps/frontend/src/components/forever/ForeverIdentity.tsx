@@ -1,7 +1,9 @@
+import { Tooltip } from "@mantine/core";
+import { IconInfoCircle } from "@tabler/icons-react";
 import { getClassColor } from "@repo/ui";
 import type { ForeverCharacterData } from "../../queries/forever-character";
 import { OK, WARN } from "./colors";
-import { headerStats } from "./headerStats";
+import { gapsTip, gearScoreTip, headerStats } from "./headerStats";
 import classes from "./Forever.module.css";
 
 /** Avatar, or a class-coloured initial while Blizzard hasn't rendered one
@@ -19,14 +21,27 @@ const Avatar: React.FC<{ url: string | null | undefined; name: string; color: st
     </div>
   );
 
-const Stat: React.FC<{ label: string; value: string; color?: string }> = ({ label, value, color }) => (
-  <div className={classes.stat}>
-    <dt className={classes.statLabel}>{label}</dt>
-    <dd className={classes.statValue} style={{ color }}>
-      {value}
-    </dd>
-  </div>
-);
+/** With a tip, hovering anywhere on the stat opens it. The icon shows there is
+ *  one, and is what keyboards focus and screen readers read. */
+const Stat: React.FC<{ label: string; value: string; color?: string; tip?: string }> = ({ label, value, color, tip }) => {
+  const stat = (
+    <div className={classes.stat}>
+      <dt className={classes.statLabel}>
+        {label}
+        {tip && <IconInfoCircle size={14} className={classes.statInfo} tabIndex={0} role="img" aria-label={tip} />}
+      </dt>
+      <dd className={classes.statValue} style={{ color }}>
+        {value}
+      </dd>
+    </div>
+  );
+  if (!tip) return stat;
+  return (
+    <Tooltip label={tip} position="bottom" withArrow multiline w={260} events={{ hover: true, focus: true, touch: true }}>
+      {stat}
+    </Tooltip>
+  );
+};
 
 export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({ character: c }) => {
   const classColor = getClassColor(c.class);
@@ -58,8 +73,13 @@ export const ForeverIdentity: React.FC<{ character: ForeverCharacterData }> = ({
 
       <dl className={classes.stats}>
         <Stat label="Item level" {...itemLevel} />
-        <Stat label="GearScore" {...gearScore} />
-        <Stat label="Gaps" value={String(gaps)} color={gaps === 0 && !levelling ? OK : WARN} />
+        <Stat label="GearScore" {...gearScore} tip={gearScoreTip(c.gear, c.class)} />
+        <Stat
+          label="Gaps"
+          value={String(gaps)}
+          color={gaps === 0 && !levelling ? OK : WARN}
+          tip={gapsTip(c.level, c.readiness.levelCap)}
+        />
       </dl>
     </section>
   );
