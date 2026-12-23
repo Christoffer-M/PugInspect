@@ -1,0 +1,202 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/achievements?namespace=profile-forever-eu"
+    }
+  },
+  "total_quantity": 15,
+  "total_points": 1,
+  "achievements": [
+    {
+      "id": 61499,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/61499?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Novice Warrior",
+        "id": 61499
+      },
+      "criteria": {
+        "id": 219255,
+        "is_completed": true
+      },
+      "completed_timestamp": 1794655200000
+    },
+    {
+      "id": 61500,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/61500?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Experienced Warrior",
+        "id": 61500
+      },
+      "criteria": {
+        "id": 219278,
+        "is_completed": true
+      },
+      "completed_timestamp": 1795358220000
+    },
+    {
+      "id": 61501,
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/61501?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Master Warrior",
+        "id": 61501
+      },
+      "criteria": {
+        "id": 219280,
+        "is_completed": true
+      },
+      "completed_timestamp": 1796069220000
+    }
+  ],
+  "category_progress": [
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15593?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Dungeons",
+        "id": 15593
+      },
+      "quantity": 1,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15585?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Warrior",
+        "id": 15585
+      },
+      "quantity": 3,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/14778?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Kalimdor",
+        "id": 14778
+      },
+      "quantity": 4,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15594?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Raids",
+        "id": 15594
+      },
+      "quantity": 1,
+      "points": 1
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15586?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Tradeskills",
+        "id": 15586
+      },
+      "quantity": 1,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15577?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Druid",
+        "id": 15577
+      },
+      "quantity": 1,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15596?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Adventure",
+        "id": 15596
+      },
+      "quantity": 8,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15568?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Classes",
+        "id": 15568
+      },
+      "quantity": 4,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/14777?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Eastern Kingdoms",
+        "id": 14777
+      },
+      "quantity": 4,
+      "points": 0
+    },
+    {
+      "category": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement-category/15588?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Blacksmithing",
+        "id": 15588
+      },
+      "quantity": 1,
+      "points": 0
+    }
+  ],
+  "recent_events": [
+    {
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/684?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Conqueror of the Lair",
+        "id": 684
+      },
+      "timestamp": 1797109680000
+    },
+    {
+      "achievement": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/achievement/857?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": "Explore Winterspring",
+        "id": 857
+      },
+      "timestamp": 1797071426000
+    }
+  ],
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  },
+  "statistics": {
+    "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/achievements/statistics?namespace=profile-forever-eu"
+  }
+}

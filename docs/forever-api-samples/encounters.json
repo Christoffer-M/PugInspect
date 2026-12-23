@@ -1,0 +1,22 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/encounters?namespace=profile-forever-eu"
+    }
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  },
+  "dungeons": {
+    "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/encounters/dungeons?namespace=profile-forever-eu"
+  },
+  "raids": {
+    "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/encounters/raids?namespace=profile-forever-eu"
+  }
+}

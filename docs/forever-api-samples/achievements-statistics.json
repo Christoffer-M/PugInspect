@@ -1,0 +1,318 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/achievements/statistics?namespace=profile-forever-eu"
+    }
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  },
+  "categories": [
+    {
+      "id": 130,
+      "name": "Character",
+      "sub_categories": [
+        {
+          "id": 145,
+          "name": "Consumables",
+          "statistics": [
+            {
+              "id": 344,
+              "name": "Bandages used",
+              "last_updated_timestamp": 1796050363000,
+              "quantity": 317.0
+            }
+          ]
+        },
+        {
+          "id": 147,
+          "name": "Reputation",
+          "statistics": [
+            {
+              "id": 378,
+              "name": "Most factions at Revered or higher",
+              "last_updated_timestamp": 1797531894000,
+              "quantity": 1.0
+            }
+          ]
+        },
+        {
+          "id": 191,
+          "name": "Gear",
+          "statistics": [
+            {
+              "id": 927,
+              "name": "Equipped epic items in item slots",
+              "last_updated_timestamp": 1797366501000,
+              "quantity": 6.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 64222,
+          "name": "Times camped",
+          "last_updated_timestamp": 1797360026000,
+          "quantity": 102.0
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Player vs. Player",
+      "sub_categories": [
+        {
+          "id": 154,
+          "name": "World",
+          "statistics": [
+            {
+              "id": 319,
+              "name": "Duels won",
+              "last_updated_timestamp": 1796500103000,
+              "quantity": 3.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 1501,
+          "name": "Total deaths from other players",
+          "last_updated_timestamp": 1797437130000,
+          "quantity": 7.0
+        }
+      ]
+    },
+    {
+      "id": 14807,
+      "name": "Dungeons & Raids",
+      "sub_categories": [
+        {
+          "id": 14821,
+          "name": "Boss Kills",
+          "statistics": [
+            {
+              "id": 15031,
+              "name": "Baron Rivendare kills (Stratholme)",
+              "last_updated_timestamp": 1797518070000,
+              "quantity": 33.0
+            },
+            {
+              "id": 1098,
+              "name": "Onyxia kills (Onyxia's Lair)",
+              "last_updated_timestamp": 1797109692000,
+              "quantity": 1.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 932,
+          "name": "Total 5-player dungeons entered",
+          "last_updated_timestamp": 1797525573000,
+          "quantity": 136.0
+        },
+        {
+          "id": 933,
+          "name": "Total 10-player raids entered",
+          "last_updated_timestamp": 1797533944000,
+          "quantity": 29.0
+        },
+        {
+          "id": 934,
+          "name": "Total 20-player raids entered",
+          "last_updated_timestamp": 1797186553000,
+          "quantity": 1.0
+        },
+        {
+          "id": 64184,
+          "name": "Total 40-player raids entered",
+          "last_updated_timestamp": 1797103780000,
+          "quantity": 1.0
+        }
+      ]
+    },
+    {
+      "id": 128,
+      "name": "Kills",
+      "sub_categories": [
+        {
+          "id": 135,
+          "name": "Creatures",
+          "statistics": [
+            {
+              "id": 107,
+              "name": "Creatures killed",
+              "last_updated_timestamp": 1797546422000,
+              "quantity": 36843.0
+            }
+          ]
+        },
+        {
+          "id": 136,
+          "name": "Honorable Kills",
+          "statistics": [
+            {
+              "id": 588,
+              "name": "Total Honorable Kills",
+              "last_updated_timestamp": 1797531894000,
+              "quantity": 4.0
+            }
+          ]
+        },
+        {
+          "id": 137,
+          "name": "Killing Blows",
+          "statistics": [
+            {
+              "id": 1487,
+              "name": "Total Killing Blows",
+              "last_updated_timestamp": 1797544196000,
+              "quantity": 13534.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 1197,
+          "name": "Total kills",
+          "last_updated_timestamp": 1797546422000,
+          "quantity": 37513.0
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "name": "Deaths",
+      "sub_categories": [
+        {
+          "id": 125,
+          "name": "Dungeons and Raids",
+          "statistics": [
+            {
+              "id": 321,
+              "name": "Total raid and dungeon deaths",
+              "last_updated_timestamp": 1797546907000,
+              "quantity": 73.0
+            }
+          ]
+        },
+        {
+          "id": 126,
+          "name": "World",
+          "statistics": [
+            {
+              "id": 112,
+              "name": "Deaths from drowning",
+              "last_updated_timestamp": 1795113178000,
+              "quantity": 1.0
+            }
+          ]
+        },
+        {
+          "id": 127,
+          "name": "Resurrection",
+          "statistics": [
+            {
+              "id": 796,
+              "name": "Resurrected by priests",
+              "last_updated_timestamp": 1797542199000,
+              "quantity": 10.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 60,
+          "name": "Total deaths",
+          "last_updated_timestamp": 1797546907000,
+          "quantity": 102.0
+        }
+      ]
+    },
+    {
+      "id": 133,
+      "name": "Quests",
+      "statistics": [
+        {
+          "id": 98,
+          "name": "Quests completed",
+          "last_updated_timestamp": 1797540396000,
+          "quantity": 936.0
+        }
+      ]
+    },
+    {
+      "id": 132,
+      "name": "Skills",
+      "sub_categories": [
+        {
+          "id": 178,
+          "name": "Secondary Skills",
+          "statistics": [
+            {
+              "id": 1524,
+              "name": "Cooking skill",
+              "last_updated_timestamp": 1797531894000,
+              "quantity": 300.0
+            }
+          ]
+        },
+        {
+          "id": 173,
+          "name": "Professions",
+          "statistics": [
+            {
+              "id": 1532,
+              "name": "Highest Blacksmithing skill",
+              "last_updated_timestamp": 1797531894000,
+              "quantity": 204.0
+            }
+          ]
+        }
+      ],
+      "statistics": [
+        {
+          "id": 1199,
+          "name": "Professions learned",
+          "last_updated_timestamp": 1797531894000,
+          "quantity": 2.0
+        }
+      ]
+    },
+    {
+      "id": 134,
+      "name": "Travel",
+      "statistics": [
+        {
+          "id": 349,
+          "name": "Flight paths taken",
+          "last_updated_timestamp": 1797540205000,
+          "quantity": 245.0
+        }
+      ]
+    },
+    {
+      "id": 131,
+      "name": "Social",
+      "statistics": [
+        {
+          "id": 1042,
+          "name": "Number of hugs",
+          "last_updated_timestamp": 1797532422000,
+          "quantity": 4.0
+        }
+      ]
+    }
+  ]
+}

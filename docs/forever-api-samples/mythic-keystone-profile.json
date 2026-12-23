@@ -1,0 +1,24 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz/mythic-keystone-profile?namespace=profile-forever-eu"
+    }
+  },
+  "current_period": {
+    "period": {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/mythic-keystone/period/1094?namespace=dynamic-forever-eu"
+      },
+      "id": 1094
+    }
+  },
+  "character": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/profile/wow/character/garretz-garretz?namespace=profile-forever-eu"
+    },
+    "name": "Garretz",
+    "id": 6314173,
+    "surname": "Garretz",
+    "slug": "garretz-garretz"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/guild/dragonslayers?namespace=profile-forever-eu"
+    }
+  },
+  "id": 51025,
+  "name": "Dragonslayers",
+  "faction": {
+    "type": "ALLIANCE",
+    "name": "Alliance"
+  },
+  "achievement_points": 0,
+  "member_count": 120,
+  "crest": {
+    "emblem": {
+      "id": 97,
+      "media": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/media/guild-crest/emblem/97?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "id": 97
+      },
+      "color": {
+        "id": 16,
+        "rgba": {
+          "r": 223,
+          "g": 165,
+          "b": 90,
+          "a": 1.0
+        }
+      }
+    },
+    "border": {
+      "id": 0,
+      "media": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/media/guild-crest/border/0?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "id": 0
+      },
+      "color": {
+        "id": 16,
+        "rgba": {
+          "r": 249,
+          "g": 204,
+          "b": 48,
+          "a": 1.0
+        }
+      }
+    },
+    "background": {
+      "color": {
+        "id": 2,
+        "rgba": {
+          "r": 158,
+          "g": 0,
+          "b": 54,
+          "a": 1.0
+        }
+      }
+    }
+  },
+  "roster": {
+    "href": "https://eu.api.blizzard.com/data/wow/guild/dragonslayers/roster?namespace=profile-forever-eu"
+  },
+  "achievements": {
+    "href": "https://eu.api.blizzard.com/data/wow/guild/dragonslayers/achievements?namespace=profile-forever-eu"
+  },
+  "created_timestamp": 1793836069000,
+  "activity": {
+    "href": "https://eu.api.blizzard.com/data/wow/guild/dragonslayers/activity?namespace=profile-forever-eu"
+  },
+  "slug": "dragonslayers",
+  "ruleset": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-eu"
+    },
+    "name": "Normal",
+    "id": 2
+  },
+  "name_search": "Dragonslayers"
+}
