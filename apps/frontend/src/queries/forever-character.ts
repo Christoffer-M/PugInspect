@@ -5,9 +5,12 @@ import { ForeverCharacterQuery, ForeverCharacterQueryVariables } from "../graphq
 
 /** Exactly what the Forever page selects. Null = no public profile. */
 export type ForeverCharacterData = NonNullable<ForeverCharacterQuery["foreverCharacter"]>;
+export type ForeverStatsData = NonNullable<ForeverCharacterData["stats"]>;
 export type ForeverGearItemData = NonNullable<ForeverCharacterData["gear"]>["items"][number];
 export type ForeverCheckData = ForeverCharacterData["readiness"]["checks"][number];
 
+/** One query: the backend reads every section from the same snapshot, so
+ *  splitting it would save nothing. */
 export const ForeverCharacterQueryDoc = graphql(`
   query ForeverCharacter($region: String!, $name: String!) {
     foreverCharacter(region: $region, name: $name) {
@@ -21,11 +24,11 @@ export const ForeverCharacterQueryDoc = graphql(`
       guild
       ruleset
       avatarUrl
+      renderUrl
       armoryUrl
       fetchedAt
       build {
         spec
-        totalPoints
         trees {
           name
           points
@@ -36,23 +39,88 @@ export const ForeverCharacterQueryDoc = graphql(`
         gearScore
         itemLevelCount
         filledSlots
-        totalSlots
+        twoHanded
         enchantableSlots
         enchantedSlots
         items {
           slot
-          itemId
           name
           quality
           iconUrl
           itemLevel
           enchantable
           enchant
+          gearScore
+          tooltip {
+            binding
+            inventoryType
+            subclass
+            weapon
+            armor
+            stats
+            effects
+            durability
+            requiredLevel
+            transmog
+            set
+            setBonuses
+          }
         }
-        tierSets {
+        cosmetics {
+          slot
           name
-          equippedCount
+          quality
+          iconUrl
+          itemLevel
+          enchantable
+          enchant
+          gearScore
+          tooltip {
+            binding
+            inventoryType
+            subclass
+            weapon
+            armor
+            stats
+            effects
+            durability
+            requiredLevel
+            transmog
+            set
+            setBonuses
+          }
         }
+      }
+      stats {
+        meleeHit
+        rangedHit
+        spellHit
+        defense
+        health
+        mana
+        armor
+        dodge
+        parry
+        block
+        meleeCrit
+        rangedCrit
+        spellCrit
+        expertise
+        attackPower
+        rangedAttackPower
+        mainHandDps
+        spellPower
+        healingPower
+        strength
+        agility
+        stamina
+        intellect
+        spirit
+        fireResistance
+        natureResistance
+        frostResistance
+        shadowResistance
+        arcaneResistance
       }
       professions {
         name
@@ -80,7 +148,6 @@ export const ForeverCharacterQueryDoc = graphql(`
           passed
           value
           target
-          gaps
           missing
         }
       }

@@ -4,7 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ForeverPage } from "../components/forever/ForeverPage";
 import { ForeverIdentity } from "../components/forever/ForeverIdentity";
 import { ReadinessPanel } from "../components/forever/ReadinessPanel";
-import { ForeverGearGrid } from "../components/forever/ForeverGearGrid";
+import { ForeverGear } from "../components/forever/ForeverGear";
 import { BuildPanel, ProfessionsPanel, RaidsPanel } from "../components/forever/ForeverSidePanels";
 import { ForeverNotFound } from "../components/forever/ForeverNotFound";
 import { foreverRobots } from "../components/forever/foreverRobots";
@@ -70,7 +70,7 @@ function ForeverCharacter({ region, slug }: { region: string; slug: string }) {
   }, [character?.slug, character?.fetchedAt]);
 
   return (
-    <ForeverPage headerSearch region={region}>
+    <ForeverPage headerSearch region={region} wide>
       <div className={classes.page}>
         {isPending ? (
           <Center py={80}>
@@ -91,14 +91,12 @@ function ForeverCharacter({ region, slug }: { region: string; slug: string }) {
         ) : (
           <>
             <ForeverIdentity character={character} />
+            <ForeverGear character={character} />
             <ReadinessPanel checks={character.readiness.checks} />
-            <div className={classes.columns}>
-              <ForeverGearGrid gear={character.gear} />
-              <aside className={classes.rail}>
-                <BuildPanel build={character.build} armoryUrl={character.armoryUrl} />
-                <ProfessionsPanel professions={character.professions} />
-                <RaidsPanel raids={character.raids} />
-              </aside>
+            <div className={classes.panels}>
+              <RaidsPanel raids={character.raids} />
+              <BuildPanel build={character.build} armoryUrl={character.armoryUrl} />
+              <ProfessionsPanel professions={character.professions} />
             </div>
             <p className={classes.pageNote}>
               Forever characters are served from Blizzard's profile API alone. No Mythic+ rating, no Raider.IO score,

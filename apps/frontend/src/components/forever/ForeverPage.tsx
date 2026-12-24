@@ -10,7 +10,8 @@ import "./foreverTheme.css";
 /**
  * The Forever section's chassis: the retail page background with a gold glow,
  * its own header (logo, Retail / Forever switch, optional search) and footer.
- * Everything sits in the default Container, the same width as the retail pages.
+ * Everything sits in the default Container, the same width as the retail pages,
+ * unless `wide`.
  * While mounted it puts data-game="forever" on <html>, which swaps Mantine's
  * accent and heading font for the Forever ones (foreverTheme.css).
  */
@@ -20,7 +21,10 @@ export const ForeverPage: React.FC<{
   headerSearch?: boolean;
   /** Region the header search starts on. */
   region?: string;
-}> = ({ children, headerSearch, region }) => {
+  /** Wider than the retail pages, to fit the stats beside the gear. */
+  wide?: boolean;
+}> = ({ children, headerSearch, region, wide }) => {
+  const size = wide ? 1168 : undefined;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.game = "forever";
@@ -35,7 +39,7 @@ export const ForeverPage: React.FC<{
       <div className={classes.glow} />
       <AppShell header={{ height: 60 }} className={pageClasses.shell}>
         <AppShell.Header className={classes.header}>
-          <Container h="100%">
+          <Container h="100%" size={size}>
             <div className={classes.headerRow}>
               <Link to="/forever" className={classes.logo}>
                 PugInspect
@@ -51,9 +55,9 @@ export const ForeverPage: React.FC<{
           </Container>
         </AppShell.Header>
         <AppShell.Main pb="lg">
-          <Container>{children}</Container>
+          <Container size={size}>{children}</Container>
           <footer className={classes.footer}>
-            <Container>
+            <Container size={size}>
               <div className={classes.footerRow}>
                 <span>
                   Scores, parses and Mythic+ live on <Link to="/">the retail site</Link>.

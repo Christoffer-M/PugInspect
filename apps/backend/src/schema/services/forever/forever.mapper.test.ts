@@ -5,6 +5,7 @@ import {
   deriveReadiness,
   foreverArmoryUrl,
   mapAvatarUrl,
+  mapRenderUrl,
   mapForeverBuild,
   mapForeverCharacter,
   mapForeverGear,
@@ -82,13 +83,15 @@ describe("mapForeverCharacter (live sample)", () => {
       level: 60,
       class: "Warrior",
       race: "High Order Skyborne",
-      faction: "Alliance",
       guild: "Dragonslayers",
       ruleset: "Normal",
       fetchedAt: 1_797_000_000,
     });
     expect(character.avatarUrl).toBe(
       "https://render.worldofwarcraft.com/forever-eu/character/6945/189/6314173-avatar.jpg"
+    );
+    expect(character.renderUrl).toBe(
+      "https://render.worldofwarcraft.com/forever-eu/character/6945/189/6314173-main-raw.png"
     );
   });
 
@@ -128,7 +131,6 @@ describe("mapForeverBuild", () => {
         { name: "Fury", points: 15 },
         { name: "Protection", points: 32 },
       ],
-      totalPoints: 51,
     });
   });
 
@@ -156,14 +158,52 @@ describe("mapForeverGear", () => {
 
   it("strips the 'Enchanted: ' prefix and counts enchanted slots", () => {
     const feet = gear.items.find((i) => i.slot === "FEET");
-    expect(feet).toMatchObject({ enchant: "Agility +7", enchantId: 1887, enchantable: true, quality: "RARE" });
+    expect(feet).toMatchObject({ enchant: "Agility +7", enchantable: true, quality: "RARE" });
     expect(gear.items.find((i) => i.slot === "HEAD")?.enchant).toBeNull();
     expect(gear.enchantableSlots).toBe(5);
     expect(gear.enchantedSlots).toBe(2);
   });
 
-  it("counts tier pieces from the equipped items", () => {
-    expect(gear.tierSets).toEqual([{ name: "Battlegear of Valor", equippedCount: 1 }]);
+  it("keeps the shirt apart from the gear", () => {
+    expect(gear.cosmetics.map((i) => [i.slot, i.name, i.enchantable])).toEqual([["SHIRT", "Fine Cloth Shirt", false]]);
+  });
+
+  it("carries the in-game tooltip's lines", () => {
+    const at = (slot: string) => gear.items.find((i) => i.slot === slot)!.tooltip;
+    expect(at("HEAD")).toEqual({
+      binding: "Binds when picked up",
+      inventoryType: "Head",
+      subclass: "Plate",
+      weapon: [],
+      armor: "526 Armor",
+      stats: ["+9 Agility", "+15 Strength", "+27 Stamina"],
+      effects: ["+8 Health Per 5 Sec."],
+      durability: "Durability 80 / 80",
+      requiredLevel: "Requires Level 57",
+      transmog: "Hidden Helm",
+      set: "Battlegear of Valor (3/8)",
+      setBonuses: ["Set: +8 All Resistances.", "Set: +15 Strength."],
+    });
+    expect(at("MAIN_HAND")).toMatchObject({
+      inventoryType: "One-Hand",
+      weapon: ["63 - 119 Damage", "Speed 2.20", "(41.4 damage per second)"],
+      armor: null,
+      set: null,
+      setBonuses: [],
+    });
+    expect(at("LEGS").effects.at(-1)).toMatch(/^Equip: Increases your chance to Block/);
+  });
+
+  it("skips a set bonus without a text", () => {
+    const effects = [{ required_count: 2, is_active: true }, { display_string: "Set: +8.", required_count: 2, is_active: true }];
+    const set = { item_set: { id: 1, name: "Valor" }, effects } as ForeverEquippedItem["set"];
+    expect(only(item("LEGS", 4, 4, { set })).tooltip.setBonuses).toEqual(["Set: +8."]);
+  });
+
+  it("has no transmog line for an item showing its own look", () => {
+    const transmog = (name: string) => only(item("LEGS", 4, 4, { transmog: { item: { id: 1, name } } })).tooltip.transmog;
+    expect(transmog("LEGS")).toBeNull();
+    expect(transmog("Warmaster Legguards")).toBe("Warmaster Legguards");
   });
 
   it("averages and scores the items whose level is known, and says how many", () => {
@@ -171,6 +211,7 @@ describe("mapForeverGear", () => {
     const levels = new Map([[16731, 63], [278920, 65]]);
     const partial = mapForeverGear(fixture("equipment.json"), RULES.enchantableSlots, levels, "Warrior");
     expect(partial).toMatchObject({ itemLevel: (63 + 65) / 13, gearScore: 64 + 74, itemLevelCount: 2, filledSlots: 5 });
+    expect(partial.items.map((i) => i.gearScore)).toEqual([64, null, 74, null, null]);
     // 13 = the two known items and the 11 empty slots.
     expect(partial.items.map((i) => i.itemLevel)).toEqual([63, null, 65, null, null]);
   });
@@ -261,10 +302,10 @@ describe("mapForeverGear", () => {
     expect(DEFAULT_FOREVER_RULES.enchantableSlots).toContain("NECK");
   });
 
-  it("does not expect an off hand next to a two-hander", () => {
+  it("says when a two-hander leaves the off hand empty", () => {
     const twoHander = item("MAIN_HAND", 2, 8, { inventory_type: { type: "TWOHWEAPON", name: "Two-Hand" } });
-    expect(mapForeverGear({ equipped_items: [twoHander] }, RULES.enchantableSlots).totalSlots).toBe(16);
-    expect(mapForeverGear({ equipped_items: [] }, RULES.enchantableSlots).totalSlots).toBe(17);
+    expect(mapForeverGear({ equipped_items: [twoHander] }, RULES.enchantableSlots).twoHanded).toBe(true);
+    expect(mapForeverGear({ equipped_items: [] }, RULES.enchantableSlots).twoHanded).toBe(false);
   });
 });
 
@@ -406,13 +447,34 @@ describe("mapForeverRaids", () => {
 });
 
 describe("mapForeverStats", () => {
-  it("reads hit percentages and effective defense", () => {
-    expect(mapForeverStats(fixture("statistics.json"))).toEqual({
+  it("reads percentages and effective values", () => {
+    expect(mapForeverStats(fixture("statistics.json"))).toMatchObject({
       meleeHit: 0.8,
       rangedHit: 0.8,
       spellHit: 0.8,
       defense: 364,
+      health: 5054,
+      armor: 1533, // base underflows here
+      dodge: 7.750395,
+      attackPower: 611,
+      expertise: 2.3,
+      strength: 204,
+      shadowResistance: 4,
     });
+  });
+
+  it("calls power mana only when it is", () => {
+    expect(mapForeverStats(fixture("statistics.json")).mana).toBeNull(); // rage
+    expect(mapForeverStats({ power: 4300, power_type: { id: 0, name: "Mana" } }).mana).toBe(4300);
+  });
+
+  it("drops a number GraphQL's Int can't hold instead of failing the page", () => {
+    const underflow = { base: 0, effective: 4294967182 };
+    expect(mapForeverStats({ armor: underflow, health: 12.6 })).toMatchObject({ armor: null, health: 13 });
+  });
+
+  it("is null for a stat Blizzard leaves out", () => {
+    expect(new Set(Object.values(mapForeverStats({})))).toEqual(new Set([null]));
   });
 });
 
@@ -420,6 +482,7 @@ describe("mapAvatarUrl", () => {
   it("is null when character-media has not rendered yet", () => {
     expect(mapAvatarUrl(undefined)).toBeNull();
     expect(mapAvatarUrl({ assets: [] })).toBeNull();
+    expect(mapRenderUrl(undefined)).toBeNull();
   });
 });
 

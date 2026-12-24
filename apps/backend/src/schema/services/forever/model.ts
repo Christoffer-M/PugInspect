@@ -29,7 +29,6 @@ export interface ForeverProfile {
   name_search?: string;
   level: number;
   gender?: Typed;
-  faction?: Typed;
   race?: Named;
   character_class?: Named;
   /** Realmless: {name, id, slug, faction}. */
@@ -49,6 +48,15 @@ export interface ForeverEnchantment {
   enchantment_slot?: { id: number; type?: string };
 }
 
+interface Displayed {
+  display_string: string;
+}
+
+export interface ForeverSetEffect extends Displayed {
+  required_count: number;
+  is_active?: boolean;
+}
+
 export interface ForeverEquippedItem {
   item: { id: number };
   slot: Typed;
@@ -60,20 +68,26 @@ export interface ForeverEquippedItem {
   item_class?: Named;
   item_subclass?: Named;
   inventory_type?: Typed;
+  /** Set where the game leaves the subclass off the tooltip ("Miscellaneous"). */
+  is_subclass_hidden?: boolean;
   enchantments?: ForeverEnchantment[];
-  set?: { item_set: Named };
+  set?: { item_set: Named; display_string?: string; effects?: ForeverSetEffect[] };
+  // The tooltip's lines, already worded by Blizzard.
+  binding?: Typed;
+  armor?: { display?: Displayed };
+  weapon?: { damage?: Displayed; attack_speed?: Displayed; dps?: Displayed };
+  /** `is_equip_bonus` marks the green lines ("+9 Defense"). */
+  stats?: { type: Typed; value: number; is_equip_bonus?: boolean; display?: Displayed }[];
+  spells?: { spell: Named; description?: string }[];
+  durability?: Displayed;
+  requirements?: { level?: Displayed };
+  transmog?: { item?: Named };
   /** NOT from Blizzard — set by resolveItemIcons before the snapshot is stored. */
   iconUrl?: string | null;
 }
 
 export interface ForeverEquipment {
   equipped_items: ForeverEquippedItem[];
-  equipped_item_sets?: {
-    item_set: Named;
-    items: unknown[];
-    effects?: { display_string: string; required_count: number; is_active?: boolean }[];
-    display_string?: string;
-  }[];
 }
 
 export interface ForeverMedia {
@@ -86,13 +100,47 @@ interface RatedStat {
   rating_normalized: number;
 }
 
+interface EffectiveStat {
+  base: number;
+  effective: number;
+}
+
 export interface ForeverStatistics {
   /** Percent, talents included. */
   melee_hit?: RatedStat;
   ranged_hit?: RatedStat;
   spell_hit?: RatedStat;
+  melee_crit?: RatedStat;
+  ranged_crit?: RatedStat;
+  spell_crit?: RatedStat;
+  dodge?: RatedStat;
+  parry?: RatedStat;
+  block?: RatedStat;
   /** Skill points. `base` is 300 at 60; read `effective`. */
-  defense?: { base: number; effective: number };
+  defense?: EffectiveStat;
+  /** `base` underflows to 4294967182 on some characters. */
+  armor?: EffectiveStat;
+  strength?: EffectiveStat;
+  agility?: EffectiveStat;
+  stamina?: EffectiveStat;
+  intellect?: EffectiveStat;
+  spirit?: EffectiveStat;
+  fire_resistance?: EffectiveStat;
+  nature_resistance?: EffectiveStat;
+  frost_resistance?: EffectiveStat;
+  shadow_resistance?: EffectiveStat;
+  arcane_resistance?: EffectiveStat;
+  health?: number;
+  /** Maximum of `power_type`: mana, or 100 rage or energy. */
+  power?: number;
+  power_type?: Named;
+  expertise?: number;
+  attack_power?: number;
+  ranged_attack_power?: number;
+  spell_power?: number;
+  spell_healing?: number;
+  /** off_hand_dps exists too, but is filled in for two-handers as well. */
+  main_hand_dps?: number;
 }
 
 export interface ForeverStatistic {

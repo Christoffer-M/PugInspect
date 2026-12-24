@@ -243,7 +243,6 @@ export type ForeverBuild = {
   __typename?: 'ForeverBuild';
   /** The talent tree with the most points in the active group; null with no points spent. */
   spec?: Maybe<Scalars['String']['output']>;
-  totalPoints: Scalars['Int']['output'];
   trees: Array<ForeverTalentTree>;
 };
 
@@ -259,7 +258,6 @@ export type ForeverCharacter = {
   /** Null when the endpoint failed and nothing was cached. */
   build?: Maybe<ForeverBuild>;
   class?: Maybe<Scalars['String']['output']>;
-  faction?: Maybe<Scalars['String']['output']>;
   /** Unix seconds of the profile snapshot. */
   fetchedAt: Scalars['Int']['output'];
   gear?: Maybe<ForeverGear>;
@@ -271,6 +269,11 @@ export type ForeverCharacter = {
   raids?: Maybe<Array<ForeverRaid>>;
   readiness: ForeverReadiness;
   region: Scalars['String']['output'];
+  /**
+   * The character in their current gear, full body on a transparent 1600x1200
+   * canvas. Null under the same conditions as avatarUrl.
+   */
+  renderUrl?: Maybe<Scalars['String']['output']>;
   /** PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region. */
   ruleset?: Maybe<Scalars['String']['output']>;
   /** Lowercase `first-surname`, the URL and API key. */
@@ -301,6 +304,8 @@ export type ForeverCheckKind =
 
 export type ForeverGear = {
   __typename?: 'ForeverGear';
+  /** Shirt and tabard. Kept out of items: no count, average or check includes them. */
+  cosmetics: Array<ForeverGearItem>;
   /** Equipped items the enchant check expects an enchant on. */
   enchantableSlots: Scalars['Int']['output'];
   enchantedSlots: Scalars['Int']['output'];
@@ -320,20 +325,22 @@ export type ForeverGear = {
   /** How many of the filled slots have a known item level. */
   itemLevelCount: Scalars['Int']['output'];
   items: Array<ForeverGearItem>;
-  tierSets: Array<ForeverTierSet>;
-  /** Slots that can hold an item: one fewer with a two-hander in the main hand. */
-  totalSlots: Scalars['Int']['output'];
+  /** A two-hander in the main hand: an empty off hand is by design. */
+  twoHanded: Scalars['Boolean']['output'];
 };
 
 export type ForeverGearItem = {
   __typename?: 'ForeverGearItem';
   /** The enchant as Blizzard words it, without the "Enchanted: " prefix. */
   enchant?: Maybe<Scalars['String']['output']>;
-  enchantId?: Maybe<Scalars['Int']['output']>;
   /** Whether the enchant check expects an enchant in this slot. */
   enchantable: Scalars['Boolean']['output'];
+  /**
+   * The item's own GearScore, before the hunter and two-hander weighting the
+   * character's total applies. Null when the item level is unknown.
+   */
+  gearScore?: Maybe<Scalars['Int']['output']>;
   iconUrl?: Maybe<Scalars['String']['output']>;
-  itemId: Scalars['Int']['output'];
   /** Null for an item too new to be in our copy of the game's item table. */
   itemLevel?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
@@ -341,6 +348,31 @@ export type ForeverGearItem = {
   quality: Scalars['String']['output'];
   /** Blizzard slot token: HEAD, BACK, MAIN_HAND, … */
   slot: Scalars['String']['output'];
+  tooltip: ForeverItemTooltip;
+};
+
+/** The in-game tooltip's lines, as Blizzard words them. */
+export type ForeverItemTooltip = {
+  __typename?: 'ForeverItemTooltip';
+  armor?: Maybe<Scalars['String']['output']>;
+  binding?: Maybe<Scalars['String']['output']>;
+  durability?: Maybe<Scalars['String']['output']>;
+  /** The green lines: equip bonuses, then Equip / Use / Chance on hit effects. */
+  effects: Array<Scalars['String']['output']>;
+  /** Where it goes, e.g. "Legs" or "One-Hand". */
+  inventoryType?: Maybe<Scalars['String']['output']>;
+  requiredLevel?: Maybe<Scalars['String']['output']>;
+  /** Set name with its count, e.g. "Battlegear of Valor (3/8)". */
+  set?: Maybe<Scalars['String']['output']>;
+  /** Only the set bonuses the character has active. */
+  setBonuses: Array<Scalars['String']['output']>;
+  stats: Array<Scalars['String']['output']>;
+  /** Armor or weapon type, e.g. "Plate". Null where the game hides it. */
+  subclass?: Maybe<Scalars['String']['output']>;
+  /** Name of the item it is transmogrified to, null when it shows its own look. */
+  transmog?: Maybe<Scalars['String']['output']>;
+  /** Damage, speed and damage per second; empty for anything but a weapon. */
+  weapon: Array<Scalars['String']['output']>;
 };
 
 export type ForeverProfession = {
@@ -390,25 +422,48 @@ export type ForeverReadiness = {
   targetRaid: Scalars['String']['output'];
 };
 
-/** Hit and defence as Blizzard reports them, talents included. */
+/**
+ * Character stats as Blizzard reports them, talents and gear included. Hit,
+ * crit, dodge, parry and block are percentages.
+ */
 export type ForeverStats = {
   __typename?: 'ForeverStats';
+  agility?: Maybe<Scalars['Int']['output']>;
+  arcaneResistance?: Maybe<Scalars['Int']['output']>;
+  armor?: Maybe<Scalars['Int']['output']>;
+  attackPower?: Maybe<Scalars['Int']['output']>;
+  block?: Maybe<Scalars['Float']['output']>;
   defense?: Maybe<Scalars['Int']['output']>;
+  dodge?: Maybe<Scalars['Float']['output']>;
+  expertise?: Maybe<Scalars['Float']['output']>;
+  fireResistance?: Maybe<Scalars['Int']['output']>;
+  frostResistance?: Maybe<Scalars['Int']['output']>;
+  healingPower?: Maybe<Scalars['Int']['output']>;
+  health?: Maybe<Scalars['Int']['output']>;
+  intellect?: Maybe<Scalars['Int']['output']>;
+  mainHandDps?: Maybe<Scalars['Float']['output']>;
+  /** Null for classes without mana. */
+  mana?: Maybe<Scalars['Int']['output']>;
+  meleeCrit?: Maybe<Scalars['Float']['output']>;
   meleeHit?: Maybe<Scalars['Float']['output']>;
+  natureResistance?: Maybe<Scalars['Int']['output']>;
+  parry?: Maybe<Scalars['Float']['output']>;
+  rangedAttackPower?: Maybe<Scalars['Int']['output']>;
+  rangedCrit?: Maybe<Scalars['Float']['output']>;
   rangedHit?: Maybe<Scalars['Float']['output']>;
+  shadowResistance?: Maybe<Scalars['Int']['output']>;
+  spellCrit?: Maybe<Scalars['Float']['output']>;
   spellHit?: Maybe<Scalars['Float']['output']>;
+  spellPower?: Maybe<Scalars['Int']['output']>;
+  spirit?: Maybe<Scalars['Int']['output']>;
+  stamina?: Maybe<Scalars['Int']['output']>;
+  strength?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ForeverTalentTree = {
   __typename?: 'ForeverTalentTree';
   name: Scalars['String']['output'];
   points: Scalars['Int']['output'];
-};
-
-export type ForeverTierSet = {
-  __typename?: 'ForeverTierSet';
-  equippedCount: Scalars['Int']['output'];
-  name: Scalars['String']['output'];
 };
 
 export type Gear = {

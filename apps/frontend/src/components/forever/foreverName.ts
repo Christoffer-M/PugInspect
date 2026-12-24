@@ -40,6 +40,8 @@ export const SLOT_LABELS: Record<string, string> = {
   MAIN_HAND: "Main hand",
   OFF_HAND: "Off hand",
   RANGED: "Ranged",
+  SHIRT: "Shirt",
+  TABARD: "Tabard",
 };
 
 export const slotLabel = (slot: string) => SLOT_LABELS[slot] ?? slot.toLowerCase().replace(/_/g, " ");

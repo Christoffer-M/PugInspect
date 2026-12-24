@@ -26,7 +26,6 @@ export const foreverTypedefs = gql`
     level: Int!
     class: String
     race: String
-    faction: String
     guild: String
     """
     PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region.
@@ -36,6 +35,11 @@ export const foreverTypedefs = gql`
     Null until Blizzard renders it (can take hours after a character first appears).
     """
     avatarUrl: String
+    """
+    The character in their current gear, full body on a transparent 1600x1200
+    canvas. Null under the same conditions as avatarUrl.
+    """
+    renderUrl: String
     """
     Blizzard's Forever armory page. Only valid for a character the API found:
     an unknown name gives a 500 page there, not a 404.
@@ -62,7 +66,6 @@ export const foreverTypedefs = gql`
     """
     spec: String
     trees: [ForeverTalentTree!]!
-    totalPoints: Int!
   }
 
   type ForeverTalentTree {
@@ -72,6 +75,10 @@ export const foreverTypedefs = gql`
 
   type ForeverGear {
     items: [ForeverGearItem!]!
+    """
+    Shirt and tabard. Kept out of items: no count, average or check includes them.
+    """
+    cosmetics: [ForeverGearItem!]!
     """
     Average item level as the game's character panel shows it: no ranged weapon,
     empty slots as 0. Null when no item's level is known, approximate when
@@ -92,15 +99,14 @@ export const foreverTypedefs = gql`
     """
     filledSlots: Int!
     """
-    Slots that can hold an item: one fewer with a two-hander in the main hand.
+    A two-hander in the main hand: an empty off hand is by design.
     """
-    totalSlots: Int!
+    twoHanded: Boolean!
     """
     Equipped items the enchant check expects an enchant on.
     """
     enchantableSlots: Int!
     enchantedSlots: Int!
-    tierSets: [ForeverTierSet!]!
   }
 
   type ForeverGearItem {
@@ -108,7 +114,6 @@ export const foreverTypedefs = gql`
     Blizzard slot token: HEAD, BACK, MAIN_HAND, …
     """
     slot: String!
-    itemId: Int!
     name: String!
     """
     Blizzard quality token: RARE, EPIC, …
@@ -127,12 +132,51 @@ export const foreverTypedefs = gql`
     The enchant as Blizzard words it, without the "Enchanted: " prefix.
     """
     enchant: String
-    enchantId: Int
+    """
+    The item's own GearScore, before the hunter and two-hander weighting the
+    character's total applies. Null when the item level is unknown.
+    """
+    gearScore: Int
+    tooltip: ForeverItemTooltip!
   }
 
-  type ForeverTierSet {
-    name: String!
-    equippedCount: Int!
+  """
+  The in-game tooltip's lines, as Blizzard words them.
+  """
+  type ForeverItemTooltip {
+    binding: String
+    """
+    Where it goes, e.g. "Legs" or "One-Hand".
+    """
+    inventoryType: String
+    """
+    Armor or weapon type, e.g. "Plate". Null where the game hides it.
+    """
+    subclass: String
+    """
+    Damage, speed and damage per second; empty for anything but a weapon.
+    """
+    weapon: [String!]!
+    armor: String
+    stats: [String!]!
+    """
+    The green lines: equip bonuses, then Equip / Use / Chance on hit effects.
+    """
+    effects: [String!]!
+    durability: String
+    requiredLevel: String
+    """
+    Name of the item it is transmogrified to, null when it shows its own look.
+    """
+    transmog: String
+    """
+    Set name with its count, e.g. "Battlegear of Valor (3/8)".
+    """
+    set: String
+    """
+    Only the set bonuses the character has active.
+    """
+    setBonuses: [String!]!
   }
 
   type ForeverProfession {
@@ -172,13 +216,42 @@ export const foreverTypedefs = gql`
   }
 
   """
-  Hit and defence as Blizzard reports them, talents included.
+  Character stats as Blizzard reports them, talents and gear included. Hit,
+  crit, dodge, parry and block are percentages.
   """
   type ForeverStats {
     meleeHit: Float
     rangedHit: Float
     spellHit: Float
     defense: Int
+    health: Int
+    """
+    Null for classes without mana.
+    """
+    mana: Int
+    armor: Int
+    dodge: Float
+    parry: Float
+    block: Float
+    meleeCrit: Float
+    rangedCrit: Float
+    spellCrit: Float
+    expertise: Float
+    attackPower: Int
+    rangedAttackPower: Int
+    mainHandDps: Float
+    spellPower: Int
+    healingPower: Int
+    strength: Int
+    agility: Int
+    stamina: Int
+    intellect: Int
+    spirit: Int
+    fireResistance: Int
+    natureResistance: Int
+    frostResistance: Int
+    shadowResistance: Int
+    arcaneResistance: Int
   }
 
   type ForeverReadiness {

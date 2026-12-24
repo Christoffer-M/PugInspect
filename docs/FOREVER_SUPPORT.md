@@ -7,7 +7,8 @@ reports. Step 0 was verified against the live API on 2026-12-19. Revised
 a reserved realm inside the retail data path (see "Architecture"). Revised
 2026-12-21 to record the choices PR #158 made and what PR #157 ended up
 changing. Revised 2026-12-23: item level and GearScore are shown, see "Item
-level and GearScore".
+level and GearScore". Revised 2026-12-24: the character view, see "The gear
+section".
 Screens: [PugInspect Forever canvas](https://claude.ai/artifact/Bte2ptArjxeLhLtPgyGYZd)
 (private; names, items and numbers on it are placeholder).
 
@@ -401,6 +402,29 @@ Marckx is 745 here and 744 in the addon, not explained: rounding each weapon
 down after the hunter weighting would give 744, but the addon's published code
 doesn't do that. The formula for item level 100 and up
 is left out, and the colour tiers are 200 points wide; both are `SEASON-CONFIG`.
+
+## The gear section
+
+Added 2026-12-24 from the [character page spike](https://claude.ai/artifact/CwvhtYPwvU8CLqJYKbtgd7)
+(private). `ForeverGear` shows the character in the middle of their items, as
+the game's character panel does, with a list as the other view.
+
+- **Render.** `main-raw` from `/character-media`: a 1600x1200 transparent
+  canvas. Over nine characters the feet are near y 980 and the tallest helm
+  reaches y 300; the scale in `ForeverGear.module.css` is set from that.
+- **Tooltips** need no extra request: `/equipment` has every line, already
+  worded. The GearScore in one is the item's own, before the hunter and
+  two-hander weighting, so the scores don't always add up to the total.
+- **Shirt and tabard** are in `gear.cosmetics`, outside every count.
+- **Stats** come from `/statistics`. The offence shown depends on the class
+  (melee, ranged, spell, or melee and spell for hybrids). `off_hand_dps` is
+  left out: Blizzard fills it in for two-handers too. The character page is
+  1168px wide to fit the column; the search page keeps the retail width.
+- **One query.** Every section comes from the same snapshot, so splitting the
+  page's query would save nothing. `queryLimits.ts` in the backend guards
+  against abuse by counting lookups, not by keeping this query small.
+- **Not built yet** from the spike: the raid logs. They come from another
+  service, so they should be their own query with their own cache time.
 
 ## The diff
 
