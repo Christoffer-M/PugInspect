@@ -26,11 +26,6 @@ import { getLinkedCharacters } from "../../db/persistence.js";
 import { getCompanionTelemetry, type CompanionTelemetry } from "../../db/companionTelemetry.js";
 import { config } from "../../config/index.js";
 import { timingSafeEqual } from "crypto";
-import {
-  defaultZoneId,
-  getMythicPlusSpecStats,
-  type MythicPlusSpecStatsDto,
-} from "../services/mythicPlusStats/mythicPlusStats.services.js";
 import { getSiteStats, recordSearchEvent, type SiteStats } from "../../db/stats.js";
 import { WarcraftLogsService } from "../services/warcraftLogs/warcraftlogs.services.js";
 import { VALID_REGIONS } from "../utils/regions.js";
@@ -107,7 +102,6 @@ function validateRosterInput(args: {
 
 // ponytail: module-level 60s cache — stats are count queries, no need to hit
 // the DB per request. Move to a shared cache layer if more queries need it.
-const specStatsCache = new Map<number, { data: MythicPlusSpecStatsDto | null; expiresAt: number }>();
 let statsCache: { data: SiteStats; expiresAt: number } | null = null;
 let telemetryCache: { data: CompanionTelemetry; expiresAt: number } | null = null;
 
@@ -286,18 +280,6 @@ export default {
       if (telemetryCache && Date.now() < telemetryCache.expiresAt) return telemetryCache.data;
       const data = await getCompanionTelemetry();
       telemetryCache = { data, expiresAt: Date.now() + 60_000 };
-      return data;
-    },
-
-    mythicPlusSpecStats: async (_: unknown, args: { zoneId?: number | null }) => {
-      const zoneId = args.zoneId ?? defaultZoneId();
-      if (zoneId == null) return null;
-      // Same memo pattern as siteStats: the data changes hourly, and the DTO
-      // build is two DB queries plus sorting — no reason to redo it per request.
-      const cached = specStatsCache.get(zoneId);
-      if (cached && Date.now() < cached.expiresAt) return cached.data;
-      const data = await getMythicPlusSpecStats(zoneId);
-      specStatsCache.set(zoneId, { data, expiresAt: Date.now() + 60_000 });
       return data;
     },
 

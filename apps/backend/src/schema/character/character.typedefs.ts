@@ -26,7 +26,6 @@ export const characterTypedefs = gql`
     cannot publish install data.
     """
     companionTelemetry(token: String!): CompanionTelemetry!
-    mythicPlusSpecStats(zoneId: Int): MythicPlusSpecStats
     roster(region: String!, slug: String!): Roster
     rosterCharacters(
       region: String!
@@ -107,92 +106,6 @@ export const characterTypedefs = gql`
     TANK
     HEALER
     DPS
-  }
-
-  """
-  Aggregated Mythic+ throughput for every spec, refreshed hourly from
-  WarcraftLogs. Each spec's fastest runs are sampled separately, at the same
-  depth, so every spec appears regardless of popularity or which keystone
-  levels it reaches; values are real DPS/HPS, corrected so a spec cannot rank
-  higher purely by being logged in the higher-damage dungeons or at other keys.
-  """
-  type MythicPlusSpecStats {
-    zoneId: Int!
-    refreshedAt: String!
-    "Lowest keystone level in the sample."
-    keyFloor: Int!
-    "Every keystone level present in the sample, ascending."
-    keyLevels: [Int!]!
-    totalParses: Int!
-    "Below this parse count a spec is shown but not ranked."
-    minParsesToRank: Int!
-    "Same, for a single hero talent tree — a much smaller sample."
-    minParsesToRankHero: Int!
-    "How many of each spec's fastest runs were sampled per dungeon."
-    sampleDepth: Int!
-    "Lowest keystone level in the sample."
-    minKeyLevel: Int!
-    dungeons: [MythicPlusDungeon!]!
-    specs: [SpecStat!]!
-  }
-
-  type MythicPlusDungeon {
-    encounterId: Int!
-    name: String!
-  }
-
-  type SpecStat {
-    classSlug: String!
-    specSlug: String!
-    className: String!
-    specName: String!
-    role: SpecRole!
-    "dps for damage specs and tanks, hps for healers."
-    metric: String!
-    parses: Int!
-    "Adjusted for dungeon and key mix — will not match any single WCL parse."
-    median: Float!
-    "Adjusted for dungeon and key mix — will not match any single WCL parse."
-    p95: Float!
-    "The raw best parse in the sample, findable on WarcraftLogs."
-    max: Float!
-    medianKey: Int!
-    "Keystone level of the single best parse. Null for pre-existing rows."
-    maxKey: Int
-    "WarcraftLogs report link for the single best parse."
-    maxReportUrl: String
-    dungeons: [SpecDungeonStat!]!
-    "The same numbers per hero talent tree. Trees do not sum to the spec: runs whose log carried no combatant info belong to no tree."
-    heroTalents: [SpecHeroTalentStat!]!
-  }
-
-  "One hero talent tree's slice of a spec — same statistics, smaller sample."
-  type SpecHeroTalentStat {
-    "Hero talent tree name, e.g. Sunfury."
-    name: String!
-    parses: Int!
-    median: Float!
-    p95: Float!
-    max: Float!
-    medianKey: Int!
-    "Keystone level of the single best parse."
-    maxKey: Int
-    "WarcraftLogs report link for the single best parse."
-    maxReportUrl: String
-    dungeons: [SpecDungeonStat!]!
-  }
-
-  type SpecDungeonStat {
-    encounterId: Int!
-    parses: Int!
-    median: Float!
-    p95: Float!
-    max: Float!
-    medianKey: Int!
-    "Keystone level of the single best parse. Null for pre-existing rows."
-    maxKey: Int
-    "WarcraftLogs report link for the single best parse."
-    maxReportUrl: String
   }
 
   type SiteStats {

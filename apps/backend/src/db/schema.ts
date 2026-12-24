@@ -433,6 +433,9 @@ export const characterLinksRelations = relations(characterLinks, ({ one }) => ({
 }));
 
 /**
+ * UNUSED since the Mythic+ rankings page was removed (December 2026); kept so
+ * that dropping the stored rankings is its own, deliberate migration.
+ *
  * Aggregated Mythic+ throughput per spec, rebuilt wholesale by the crawler.
  *
  * Rows come in two flavours, distinguished by `encounterId`:
@@ -484,10 +487,7 @@ export const mplusSpecStats = pgTable(
   ]
 );
 
-export type MplusSpecStat = typeof mplusSpecStats.$inferSelect;
-export type NewMplusSpecStat = typeof mplusSpecStats.$inferInsert;
-
-/** One row per crawled zone: provenance for the page's "how was this made" strip. */
+/** UNUSED, see mplusSpecStats. One row per crawled zone: provenance for the page's "how was this made" strip. */
 export const mplusStatsMeta = pgTable("mplus_stats_meta", {
   zoneId: integer("zone_id").primaryKey(),
   /** Keystone levels that came back as a complete census, ascending. */
@@ -498,8 +498,6 @@ export const mplusStatsMeta = pgTable("mplus_stats_meta", {
   requests: integer("requests").notNull(),
   refreshedAt: timestamp("refreshed_at", { withTimezone: true }).defaultNow().notNull(),
 });
-
-export type MplusStatsMeta = typeof mplusStatsMeta.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // rosters

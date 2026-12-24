@@ -28,8 +28,7 @@ export type RaidInfo = {
 
 export const DEFAULT_RAID = "the-venomous-abyss";
 
-// Needed by the Mythic+ spec-meta crawler, which iterates zones/encounters
-// server-side rather than taking them as a client argument.
+// Season names for llms.txt.
 export const MYTHIC_PLUS_SEASONS: Record<string, MythicPlusSeason> = {
   "season-mn-2": {
     "zoneId": 55,

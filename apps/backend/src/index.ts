@@ -1,12 +1,7 @@
 import { ApolloServer, BaseContext } from "@apollo/server";
 import { characterTypedefs } from "./schema/character/character.typedefs.js";
-import { startMythicPlusStatsRefresh } from "./schema/services/mythicPlusStats/scheduler.js";
 import { startLeaderboardCrawl } from "./schema/services/blizzard/leaderboardCrawler.js";
 import { startScoreTierRefresh } from "./schema/services/raiderIo/scoreTiers.service.js";
-import {
-  defaultZoneId,
-  refreshMythicPlusStats,
-} from "./schema/services/mythicPlusStats/mythicPlusStats.services.js";
 import characterResolvers from "./schema/character/character.resolvers.js";
 import { foreverTypedefs } from "./schema/services/forever/forever.typedefs.js";
 import { startForeverItemLevelRefresh } from "./schema/services/forever/itemLevels.js";
@@ -64,19 +59,15 @@ await runMigrations(config.databaseUrl);
 initDb(config.databaseUrl);
 logger.info("Database ready");
 
-// ponytail: local runs share the production WarcraftLogs and Blizzard budgets, so
-// crawls only run in the deployed container — locally it's the /dev button below
-// and `pnpm crawl:leaderboards`.
+// ponytail: local runs share the production Blizzard budget, so the crawl only
+// runs in the deployed container — locally it's `pnpm crawl:leaderboards`.
 const isLocal = process.env.NODE_ENV !== "production";
 // Not a crawl: two requests an hour, and without it no rating has a colour.
 startScoreTierRefresh();
 // Likewise: one download a day, and without it Forever has no item levels.
 startForeverItemLevelRefresh();
-if (isLocal) logger.info("Local run — scheduled crawls disabled");
-else {
-  startMythicPlusStatsRefresh();
-  startLeaderboardCrawl();
-}
+if (isLocal) logger.info("Local run — scheduled crawl disabled");
+else startLeaderboardCrawl();
 
 const app = express();
 // Production requests arrive through Cloudflare plus two local proxies
@@ -183,34 +174,6 @@ app.use(
     },
   })
 );
-
-// Local-only manual trigger for the Mythic+ spec meta crawl, since the hourly
-// scheduler is off outside production.
-if (isLocal) {
-  // Two tabs (or a reload mid-crawl) would otherwise run concurrent crawls,
-  // doubling the WCL spend and racing each other's wholesale replace.
-  let refreshInFlight = false;
-
-  app.post("/dev/refresh-mplus-stats", cors<cors.CorsRequest>(corsOptions), async (_, res) => {
-    const zoneId = defaultZoneId();
-    if (zoneId == null) {
-      res.status(400).json({ error: "No Mythic+ zone in season config" });
-      return;
-    }
-    if (refreshInFlight) {
-      res.status(409).json({ error: "A Mythic+ crawl is already running" });
-      return;
-    }
-    refreshInFlight = true;
-    try {
-      res.json(await refreshMythicPlusStats(zoneId));
-    } catch (error) {
-      res.status(500).json({ error: String(error) });
-    } finally {
-      refreshInFlight = false;
-    }
-  });
-}
 
 // Analytics script proxy — cached for 1 hour to avoid depending on Umami on every request
 let statsJsCache: { body: string; expiresAt: number } | null = null;

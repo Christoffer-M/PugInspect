@@ -61,19 +61,6 @@ export const PAGES = [
     ],
   },
   {
-    file: "mythic-plus.html",
-    path: "/mythic-plus",
-    nav: "Mythic+ spec meta",
-    title: "Mythic+ Spec Meta | PugInspect",
-    description:
-      "Which Mythic+ specs are actually performing. Median, top 5% and best-parse DPS and HPS for all 40 specs, from Warcraft Logs, refreshed hourly.",
-    h1: "Mythic+ Spec Meta",
-    body: [
-      "<p>Every spec's fastest Mythic+ runs, ranked by raw throughput at the keys and dungeons they were actually logged in.</p>",
-      "<p>Median, top 5% and best-parse DPS and HPS for all 40 specs, sampled from Warcraft Logs at equal depth per spec and refreshed hourly.</p>",
-    ],
-  },
-  {
     file: "roster.html",
     path: "/roster",
     nav: "Roster check",

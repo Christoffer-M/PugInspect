@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompanionTelemetryRouteImport } from './routes/companion-telemetry'
-import { Route as MythicPlusRouteImport } from './routes/mythic-plus'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ForeverIndexRouteImport } from './routes/forever.index'
@@ -28,11 +27,6 @@ const IndexRoute = IndexRouteImport.update({
 const CompanionTelemetryRoute = CompanionTelemetryRouteImport.update({
   id: '/companion-telemetry',
   path: '/companion-telemetry',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MythicPlusRoute = MythicPlusRouteImport.update({
-  id: '/mythic-plus',
-  path: '/mythic-plus',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -74,7 +68,6 @@ const RosterRegionSlugRoute = RosterRegionSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/companion-telemetry': typeof CompanionTelemetryRoute
-  '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
   '/forever/': typeof ForeverIndexRoute
@@ -86,7 +79,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/companion-telemetry': typeof CompanionTelemetryRoute
-  '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
   '/forever': typeof ForeverIndexRoute
@@ -99,7 +91,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/companion-telemetry': typeof CompanionTelemetryRoute
-  '/mythic-plus': typeof MythicPlusRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/stats': typeof StatsRoute
   '/forever/': typeof ForeverIndexRoute
@@ -113,7 +104,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/companion-telemetry'
-    | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
     | '/forever/'
@@ -125,7 +115,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/companion-telemetry'
-    | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
     | '/forever'
@@ -137,7 +126,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/companion-telemetry'
-    | '/mythic-plus'
     | '/privacy-policy'
     | '/stats'
     | '/forever/'
@@ -150,7 +138,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompanionTelemetryRoute: typeof CompanionTelemetryRoute
-  MythicPlusRoute: typeof MythicPlusRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   StatsRoute: typeof StatsRoute
   ForeverIndexRoute: typeof ForeverIndexRoute
@@ -174,13 +161,6 @@ declare module '@tanstack/react-router' {
       path: '/companion-telemetry'
       fullPath: '/companion-telemetry'
       preLoaderRoute: typeof CompanionTelemetryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mythic-plus': {
-      id: '/mythic-plus'
-      path: '/mythic-plus'
-      fullPath: '/mythic-plus'
-      preLoaderRoute: typeof MythicPlusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -238,7 +218,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompanionTelemetryRoute: CompanionTelemetryRoute,
-  MythicPlusRoute: MythicPlusRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   StatsRoute: StatsRoute,
   ForeverIndexRoute: ForeverIndexRoute,
