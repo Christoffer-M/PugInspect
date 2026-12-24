@@ -32,6 +32,9 @@ export const ForeverCharacterQueryDoc = graphql(`
         }
       }
       gear {
+        itemLevel
+        gearScore
+        itemLevelCount
         filledSlots
         totalSlots
         enchantableSlots
@@ -42,6 +45,7 @@ export const ForeverCharacterQueryDoc = graphql(`
           name
           quality
           iconUrl
+          itemLevel
           enchantable
           enchant
         }
@@ -68,7 +72,6 @@ export const ForeverCharacterQueryDoc = graphql(`
         }
       }
       readiness {
-        targetRaid
         levelCap
         gaps
         checks {

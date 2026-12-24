@@ -268,6 +268,19 @@ type ForeverGear {
   enchantedSlots: Int!
   """Equipped slots, shirt and tabard excluded."""
   filledSlots: Int!
+  """
+  GearScore as the TacoTip addon computes it. Counts only items whose level is
+  known, so it is a minimum when itemLevelCount is below filledSlots.
+  """
+  gearScore: Int
+  """
+  Average item level as the game's character panel shows it: no ranged weapon,
+  empty slots as 0. Null when no item's level is known, approximate when
+  itemLevelCount is below filledSlots.
+  """
+  itemLevel: Float
+  """How many of the filled slots have a known item level."""
+  itemLevelCount: Int!
   items: [ForeverGearItem!]!
   tierSets: [ForeverTierSet!]!
   """
@@ -284,6 +297,8 @@ type ForeverGearItem {
   enchantable: Boolean!
   iconUrl: String
   itemId: Int!
+  """Null for an item too new to be in our copy of the game's item table."""
+  itemLevel: Int
   name: String!
   """Blizzard quality token: RARE, EPIC, …"""
   quality: String!

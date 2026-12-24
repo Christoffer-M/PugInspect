@@ -361,6 +361,16 @@ export const foreverSnapshots = pgTable(
   (t) => [uniqueIndex("forever_snapshots_character_kind_unique").on(t.characterId, t.kind)]
 );
 
+/** Item level per Forever item id, for every item in the game. Equipment
+ *  responses carry none, so the backend loads the client's item table daily
+ *  (forever/itemLevels.ts). Game files, not API data: the retention prune skips
+ *  it, so the levels survive a long outage of the source. */
+export const foreverItemLevels = pgTable("forever_item_levels", {
+  itemId: integer("item_id").primaryKey(),
+  level: integer("level").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // ---------------------------------------------------------------------------
 // Relations (used by Drizzle's relational query API)
 // ---------------------------------------------------------------------------

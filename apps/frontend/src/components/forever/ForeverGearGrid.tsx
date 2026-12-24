@@ -10,7 +10,6 @@ function enchantState(item: ForeverGearItemData): { mark: string; text: string; 
   return { mark: "–", text: "No enchant slot", color: MUTED };
 }
 
-/** A gear row leads with enchant state: there is no item level in Forever. */
 const GearRow: React.FC<{ item: ForeverGearItemData }> = ({ item }) => {
   const border = getQualityColor(item.quality);
   const state = enchantState(item);
@@ -22,7 +21,10 @@ const GearRow: React.FC<{ item: ForeverGearItemData }> = ({ item }) => {
         <div className={classes.gearIcon} aria-hidden="true" style={{ borderColor: border }} />
       )}
       <div className={classes.gearText}>
-        <p className={classes.gearSlot}>{slotLabel(item.slot)}</p>
+        <p className={classes.gearSlot}>
+          {slotLabel(item.slot)}{" "}
+          {item.itemLevel != null && <span className={classes.gearLevel}>Item level {item.itemLevel}</span>}
+        </p>
         <p className={classes.gearName} style={{ color: qualityTextColor(item.quality) }} title={item.name}>
           {item.name}
         </p>

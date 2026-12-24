@@ -7,7 +7,8 @@ mapper and service tests run on real shapes without network access.
 
 The character is the EU level-60 warrior `garretz-garretz`. Arrays are cut to a
 few entries. `equipment.json`'s `FEET` and `SHOULDER` items come from another
-level-60 character (the test character had no enchants).
+level-60 character (the test character had no enchants), so the fixture's item level and
+GearScore are not the live character's (63 and 818).
 
 `achievements.json` was fetched 2026-12-21 for the same character and keeps
 only the raid achievements ("Conqueror of the Deeps / Wilds / Lair", both

@@ -2,8 +2,7 @@ import { gql } from "graphql-tag";
 
 /**
  * WoW: Forever (Classic+, level 60). Its own query and types: the retail
- * Character is built on realm, item level, M+ and parses, none of which Forever
- * has. Nothing here is shared with the retail schema.
+ * Character is built on realm, M+ and parses, none of which Forever has. Nothing here is shared with the retail schema.
  */
 export const foreverTypedefs = gql`
   extend type Query {
@@ -74,6 +73,21 @@ export const foreverTypedefs = gql`
   type ForeverGear {
     items: [ForeverGearItem!]!
     """
+    Average item level as the game's character panel shows it: no ranged weapon,
+    empty slots as 0. Null when no item's level is known, approximate when
+    itemLevelCount is below filledSlots.
+    """
+    itemLevel: Float
+    """
+    GearScore as the TacoTip addon computes it. Counts only items whose level is
+    known, so it is a minimum when itemLevelCount is below filledSlots.
+    """
+    gearScore: Int
+    """
+    How many of the filled slots have a known item level.
+    """
+    itemLevelCount: Int!
+    """
     Equipped slots, shirt and tabard excluded.
     """
     filledSlots: Int!
@@ -101,6 +115,10 @@ export const foreverTypedefs = gql`
     """
     quality: String!
     iconUrl: String
+    """
+    Null for an item too new to be in our copy of the game's item table.
+    """
+    itemLevel: Int
     """
     Whether the enchant check expects an enchant in this slot.
     """

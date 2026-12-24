@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { ForeverService, foreverSlug } from "./forever.service.js";
-import { persistForeverSnapshots, readForeverSnapshots, type ForeverSnapshotRow } from "../../../db/forever.js";
+import { persistForeverSnapshots, readForeverItemLevels, readForeverSnapshots, type ForeverSnapshotRow } from "../../../db/forever.js";
 import { clearMissingCharacters } from "../../utils/missingCharacters.js";
 
 vi.mock("../../../db/forever.js", () => ({
+  readForeverItemLevels: vi.fn(),
   readForeverSnapshots: vi.fn(),
   persistForeverSnapshots: vi.fn().mockResolvedValue(undefined),
 }));
@@ -60,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearMissingCharacters();
   vi.mocked(readForeverSnapshots).mockResolvedValue([]);
+  vi.mocked(readForeverItemLevels).mockImplementation(async () => new Map([[16731, 62]]));
 });
 
 describe("foreverSlug", () => {
@@ -118,6 +120,31 @@ describe("ForeverService.getCharacter", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(found?.bundle.equipment).toBeDefined();
     expect(found?.bundle.fetchedAt).toBe(1_797_000_000);
+  });
+
+  it("adds item levels to fetched and cached characters alike, without shirt or tabard", async () => {
+    blizzard();
+    const fetched = await ForeverService.getCharacter("EU", nextName());
+    vi.mocked(readForeverSnapshots).mockResolvedValue([
+      row("profile", fixture("character-profile.json")),
+      row("equipment", fixture("equipment.json")),
+    ]);
+    const cached = await ForeverService.getCharacter("EU", nextName());
+
+    for (const found of [fetched, cached]) expect(found?.bundle.itemLevels?.get(16731)).toBe(62);
+    const calls = vi.mocked(readForeverItemLevels).mock.calls;
+    expect(calls).toHaveLength(2);
+    for (const [ids] of calls) expect(ids.sort()).toEqual([13967, 16731, 275737, 278920, 280022]);
+  });
+
+  it("prefers a level Blizzard sends on the item itself", async () => {
+    const equipment = fixture("equipment.json") as { equipped_items: { item: { id: number }; level?: { value: number } }[] };
+    equipment.equipped_items.find((it) => it.item.id === 16731)!.level = { value: 64 };
+    blizzard((path) => (path === "/equipment" ? json(equipment) : undefined));
+
+    const found = await ForeverService.getCharacter("eu", nextName());
+
+    expect(found?.bundle.itemLevels?.get(16731)).toBe(64);
   });
 
   it("returns null for a 404 and remembers it, even with an old snapshot on file", async () => {

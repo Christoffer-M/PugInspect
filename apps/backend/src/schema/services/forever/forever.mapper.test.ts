@@ -166,6 +166,48 @@ describe("mapForeverGear", () => {
     expect(gear.tierSets).toEqual([{ name: "Battlegear of Valor", equippedCount: 1 }]);
   });
 
+  it("averages and scores the items whose level is known, and says how many", () => {
+    // Head 63 (rare) and legs 65 (epic) known; shoulders, feet and sword not.
+    const levels = new Map([[16731, 63], [278920, 65]]);
+    const partial = mapForeverGear(fixture("equipment.json"), RULES.enchantableSlots, levels, "Warrior");
+    expect(partial).toMatchObject({ itemLevel: (63 + 65) / 13, gearScore: 64 + 74, itemLevelCount: 2, filledSlots: 5 });
+    // 13 = the two known items and the 11 empty slots.
+    expect(partial.items.map((i) => i.itemLevel)).toEqual([63, null, 65, null, null]);
+  });
+
+  it("has no average or GearScore with no level known", () => {
+    expect(gear).toMatchObject({ itemLevel: null, gearScore: null, itemLevelCount: 0 });
+  });
+
+  // ceases-cease (EU rogue), read off the game's character panel on 2026-12-24.
+  const wearing = (levels: Record<string, number>, mainHand = "WEAPON") => {
+    const slots = Object.keys(levels);
+    const items = slots.map((slot, i) => ({
+      ...item(slot, 4, 0),
+      item: { id: i + 1 },
+      inventory_type: { type: slot === "MAIN_HAND" ? mainHand : slot, name: "" },
+    }));
+    const byId = new Map(slots.map((slot, i) => [i + 1, levels[slot]!]));
+    return mapForeverGear({ equipped_items: items }, RULES.enchantableSlots, byId, "Rogue").itemLevel;
+  };
+  const ROGUE = {
+    HEAD: 62, NECK: 63, SHOULDER: 60, BACK: 63, CHEST: 61, WRIST: 65, HANDS: 55, WAIST: 60, LEGS: 70, FEET: 59,
+    FINGER_1: 54, FINGER_2: 63, TRINKET_1: 61, TRINKET_2: 55, MAIN_HAND: 63, OFF_HAND: 62, RANGED: 48,
+  };
+
+  it("averages like the game's character panel: no ranged weapon, empty slots as 0", () => {
+    expect(wearing(ROGUE)).toBe(61);
+    const { NECK: _n, BACK: _b, WRIST: _w, LEGS: _l, ...stripped } = ROGUE;
+    expect(wearing({ ...stripped, TRINKET_1: 51 })).toBeCloseTo(44.06, 2);
+  });
+
+  it("counts a two-hander for both hands, but only while the off hand is empty", () => {
+    const { OFF_HAND: _o, ...twoHander } = ROGUE;
+    expect(wearing(twoHander, "TWOHWEAPON")).toBe((61 * 16 - 62 + 63) / 16);
+    expect(wearing(twoHander)).toBe((61 * 16 - 62) / 16);
+    expect(wearing(ROGUE, "TWOHWEAPON")).toBe(61);
+  });
+
   const item = (slot: string, cls: number, sub: number, extra: Partial<ForeverEquippedItem> = {}): ForeverEquippedItem => ({
     item: { id: 1 },
     slot: { type: slot, name: slot },
