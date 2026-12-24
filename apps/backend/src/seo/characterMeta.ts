@@ -151,8 +151,7 @@ function buildBodySummary(
     and raid parse percentiles from Warcraft Logs.</p>${factList}
     <p>Figures are a snapshot from the last time this character was looked up, not
     live values.</p>
-    <p><a href="${config.publicOrigin}/">Inspect another character</a> ·
-    <a href="${config.publicOrigin}/mythic-plus">Mythic+ spec meta</a></p>
+    <p><a href="${config.publicOrigin}/">Inspect another character</a></p>
   </main>
 </div>`;
 }

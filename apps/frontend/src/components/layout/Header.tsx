@@ -13,7 +13,6 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import {
-  IconChartBar,
   IconHistory,
   IconHourglass,
   IconMenu2,
@@ -113,7 +112,6 @@ const Header: React.FC = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
 
-  const onRankings = !!matchRoute({ to: "/mythic-plus" });
   const onRoster =
     !!matchRoute({ to: "/roster" }) || !!matchRoute({ to: "/roster/$region/$slug" });
 
@@ -144,22 +142,11 @@ const Header: React.FC = () => {
             <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
               <Button
                 component={Link}
-                to="/mythic-plus"
-                visibleFrom="sm"
-                leftSection={<IconChartBar size={15} color="#8b7fd4" />}
-                variant="default"
-                className={classes.rankings}
-                data-active={onRankings || undefined}
-              >
-                Rankings
-              </Button>
-              <Button
-                component={Link}
                 to="/roster"
                 visibleFrom="sm"
                 leftSection={<IconUsersGroup size={15} color="#8b7fd4" />}
                 variant="default"
-                className={classes.rankings}
+                className={classes.navButton}
                 data-active={onRoster || undefined}
               >
                 Roster
@@ -218,16 +205,6 @@ const Header: React.FC = () => {
           onClick={() => {
             setNavOpen(false);
             navigate({ to: "/" });
-          }}
-        />
-        <NavRow
-          icon={<IconChartBar size={17} color="#8b7fd4" />}
-          label="Rankings"
-          desc="Mythic+ spec meta"
-          active={onRankings}
-          onClick={() => {
-            setNavOpen(false);
-            navigate({ to: "/mythic-plus" });
           }}
         />
         <NavRow

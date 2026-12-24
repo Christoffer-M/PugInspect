@@ -81,10 +81,6 @@ not hand-maintained.
 ## Pages
 
 - [Home](${origin}/): character search by region, realm and name.
-- [Mythic+ spec meta](${origin}/mythic-plus): median, top 5% and best-parse DPS
-  and HPS for all playable specs, computed from Warcraft Logs Mythic+ parses
-  and refreshed hourly. Answers "which spec is actually performing this
-  season", as opposed to which spec is popular.
 - [Roster check](${origin}/roster): paste a raid roster export and inspect the
   whole team at once — item level, M+ rating, raid progress and log
   percentiles for every character on one screen. Produces a shareable link.
@@ -98,7 +94,7 @@ not hand-maintained.
 - Mythic+ season: ${currentSeasonName()}, ${dungeons.length} dungeons — ${dungeons.join(", ")}.
 - Current raid tier: ${titleCase(DEFAULT_RAID)}.
 
-Rankings, scores and progression on this site track the live game. Any numbers
+Scores, parses and progression on this site track the live game. Any numbers
 quoted from a character page are a snapshot of when that page was fetched, not
 a permanent fact about the character.
 

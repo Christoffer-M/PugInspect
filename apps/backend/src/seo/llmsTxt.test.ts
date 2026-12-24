@@ -30,7 +30,6 @@ describe("renderLlmsTxt", () => {
 
     for (const path of [
       "/",
-      "/mythic-plus",
       "/roster",
       "/privacy-policy",
       "/sitemap.xml",

@@ -558,12 +558,6 @@ export type MythicPlus = {
   previousSeason?: Maybe<MythicPlusSeason>;
 };
 
-export type MythicPlusDungeon = {
-  __typename?: 'MythicPlusDungeon';
-  encounterId: Scalars['Int']['output'];
-  name: Scalars['String']['output'];
-};
-
 export type MythicPlusLogs = ZoneLogs & {
   __typename?: 'MythicPlusLogs';
   bestPerformanceAverage?: Maybe<Scalars['Float']['output']>;
@@ -616,34 +610,6 @@ export type MythicPlusSeason = {
   season?: Maybe<Scalars['String']['output']>;
 };
 
-/**
- * Aggregated Mythic+ throughput for every spec, refreshed hourly from
- * WarcraftLogs. Each spec's fastest runs are sampled separately, at the same
- * depth, so every spec appears regardless of popularity or which keystone
- * levels it reaches; values are real DPS/HPS, corrected so a spec cannot rank
- * higher purely by being logged in the higher-damage dungeons or at other keys.
- */
-export type MythicPlusSpecStats = {
-  __typename?: 'MythicPlusSpecStats';
-  dungeons: Array<MythicPlusDungeon>;
-  /** Lowest keystone level in the sample. */
-  keyFloor: Scalars['Int']['output'];
-  /** Every keystone level present in the sample, ascending. */
-  keyLevels: Array<Scalars['Int']['output']>;
-  /** Lowest keystone level in the sample. */
-  minKeyLevel: Scalars['Int']['output'];
-  /** Below this parse count a spec is shown but not ranked. */
-  minParsesToRank: Scalars['Int']['output'];
-  /** Same, for a single hero talent tree — a much smaller sample. */
-  minParsesToRankHero: Scalars['Int']['output'];
-  refreshedAt: Scalars['String']['output'];
-  /** How many of each spec's fastest runs were sampled per dungeon. */
-  sampleDepth: Scalars['Int']['output'];
-  specs: Array<SpecStat>;
-  totalParses: Scalars['Int']['output'];
-  zoneId: Scalars['Int']['output'];
-};
-
 export type Query = {
   __typename?: 'Query';
   character?: Maybe<Character>;
@@ -661,7 +627,6 @@ export type Query = {
    * off Battle.net's "Community Sites and Apps" privacy setting.
    */
   foreverCharacter?: Maybe<ForeverCharacter>;
-  mythicPlusSpecStats?: Maybe<MythicPlusSpecStats>;
   roster?: Maybe<Roster>;
   rosterCharacters: Array<RosterEntry>;
   siteStats: SiteStats;
@@ -697,11 +662,6 @@ export type QueryCompanionTelemetryArgs = {
 export type QueryForeverCharacterArgs = {
   name: Scalars['String']['input'];
   region: Scalars['String']['input'];
-};
-
-
-export type QueryMythicPlusSpecStatsArgs = {
-  zoneId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -857,68 +817,11 @@ export type SiteStats = {
   trendingCharacters: Array<TrendingCharacter>;
 };
 
-export type SpecDungeonStat = {
-  __typename?: 'SpecDungeonStat';
-  encounterId: Scalars['Int']['output'];
-  max: Scalars['Float']['output'];
-  /** Keystone level of the single best parse. Null for pre-existing rows. */
-  maxKey?: Maybe<Scalars['Int']['output']>;
-  /** WarcraftLogs report link for the single best parse. */
-  maxReportUrl?: Maybe<Scalars['String']['output']>;
-  median: Scalars['Float']['output'];
-  medianKey: Scalars['Int']['output'];
-  p95: Scalars['Float']['output'];
-  parses: Scalars['Int']['output'];
-};
-
-/** One hero talent tree's slice of a spec — same statistics, smaller sample. */
-export type SpecHeroTalentStat = {
-  __typename?: 'SpecHeroTalentStat';
-  dungeons: Array<SpecDungeonStat>;
-  max: Scalars['Float']['output'];
-  /** Keystone level of the single best parse. */
-  maxKey?: Maybe<Scalars['Int']['output']>;
-  /** WarcraftLogs report link for the single best parse. */
-  maxReportUrl?: Maybe<Scalars['String']['output']>;
-  median: Scalars['Float']['output'];
-  medianKey: Scalars['Int']['output'];
-  /** Hero talent tree name, e.g. Sunfury. */
-  name: Scalars['String']['output'];
-  p95: Scalars['Float']['output'];
-  parses: Scalars['Int']['output'];
-};
-
 export enum SpecRole {
   Dps = 'DPS',
   Healer = 'HEALER',
   Tank = 'TANK'
 }
-
-export type SpecStat = {
-  __typename?: 'SpecStat';
-  className: Scalars['String']['output'];
-  classSlug: Scalars['String']['output'];
-  dungeons: Array<SpecDungeonStat>;
-  /** The same numbers per hero talent tree. Trees do not sum to the spec: runs whose log carried no combatant info belong to no tree. */
-  heroTalents: Array<SpecHeroTalentStat>;
-  /** The raw best parse in the sample, findable on WarcraftLogs. */
-  max: Scalars['Float']['output'];
-  /** Keystone level of the single best parse. Null for pre-existing rows. */
-  maxKey?: Maybe<Scalars['Int']['output']>;
-  /** WarcraftLogs report link for the single best parse. */
-  maxReportUrl?: Maybe<Scalars['String']['output']>;
-  /** Adjusted for dungeon and key mix — will not match any single WCL parse. */
-  median: Scalars['Float']['output'];
-  medianKey: Scalars['Int']['output'];
-  /** dps for damage specs and tanks, hps for healers. */
-  metric: Scalars['String']['output'];
-  /** Adjusted for dungeon and key mix — will not match any single WCL parse. */
-  p95: Scalars['Float']['output'];
-  parses: Scalars['Int']['output'];
-  role: SpecRole;
-  specName: Scalars['String']['output'];
-  specSlug: Scalars['String']['output'];
-};
 
 export type TierSetSummary = {
   __typename?: 'TierSetSummary';
@@ -1041,13 +944,6 @@ export type ForeverCharacterQueryVariables = Exact<{
 
 
 export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, renderUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', itemLevel?: number | null, gearScore?: number | null, itemLevelCount: number, filledSlots: number, twoHanded: boolean, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null, gearScore?: number | null, tooltip: { __typename?: 'ForeverItemTooltip', binding?: string | null, inventoryType?: string | null, subclass?: string | null, weapon: Array<string>, armor?: string | null, stats: Array<string>, effects: Array<string>, durability?: string | null, requiredLevel?: string | null, transmog?: string | null, set?: string | null, setBonuses: Array<string> } }>, cosmetics: Array<{ __typename?: 'ForeverGearItem', slot: string, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null, gearScore?: number | null, tooltip: { __typename?: 'ForeverItemTooltip', binding?: string | null, inventoryType?: string | null, subclass?: string | null, weapon: Array<string>, armor?: string | null, stats: Array<string>, effects: Array<string>, durability?: string | null, requiredLevel?: string | null, transmog?: string | null, set?: string | null, setBonuses: Array<string> } }> } | null, stats?: { __typename?: 'ForeverStats', meleeHit?: number | null, rangedHit?: number | null, spellHit?: number | null, defense?: number | null, health?: number | null, mana?: number | null, armor?: number | null, dodge?: number | null, parry?: number | null, block?: number | null, meleeCrit?: number | null, rangedCrit?: number | null, spellCrit?: number | null, expertise?: number | null, attackPower?: number | null, rangedAttackPower?: number | null, mainHandDps?: number | null, spellPower?: number | null, healingPower?: number | null, strength?: number | null, agility?: number | null, stamina?: number | null, intellect?: number | null, spirit?: number | null, fireResistance?: number | null, natureResistance?: number | null, frostResistance?: number | null, shadowResistance?: number | null, arcaneResistance?: number | null } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, missing: Array<string> }> } } | null };
-
-export type MythicPlusSpecStatsQueryVariables = Exact<{
-  zoneId?: InputMaybe<Scalars['Int']['input']>;
-}>;
-
-
-export type MythicPlusSpecStatsQuery = { __typename?: 'Query', mythicPlusSpecStats?: { __typename?: 'MythicPlusSpecStats', zoneId: number, refreshedAt: string, keyFloor: number, keyLevels: Array<number>, totalParses: number, minParsesToRank: number, minParsesToRankHero: number, sampleDepth: number, minKeyLevel: number, dungeons: Array<{ __typename?: 'MythicPlusDungeon', encounterId: number, name: string }>, specs: Array<{ __typename?: 'SpecStat', classSlug: string, specSlug: string, className: string, specName: string, role: SpecRole, metric: string, parses: number, median: number, p95: number, max: number, medianKey: number, maxKey?: number | null, maxReportUrl?: string | null, dungeons: Array<{ __typename?: 'SpecDungeonStat', encounterId: number, parses: number, median: number, p95: number, max: number, medianKey: number, maxKey?: number | null, maxReportUrl?: string | null }>, heroTalents: Array<{ __typename?: 'SpecHeroTalentStat', name: string, parses: number, median: number, p95: number, max: number, medianKey: number, maxKey?: number | null, maxReportUrl?: string | null, dungeons: Array<{ __typename?: 'SpecDungeonStat', encounterId: number, parses: number, median: number, p95: number, max: number, medianKey: number, maxKey?: number | null, maxReportUrl?: string | null }> }> }> } | null };
 
 export type CreateRosterMutationVariables = Exact<{
   region: Scalars['String']['input'];
@@ -1596,70 +1492,6 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ForeverCharacterQuery, ForeverCharacterQueryVariables>;
-export const MythicPlusSpecStatsDocument = new TypedDocumentString(`
-    query MythicPlusSpecStats($zoneId: Int) {
-  mythicPlusSpecStats(zoneId: $zoneId) {
-    zoneId
-    refreshedAt
-    keyFloor
-    keyLevels
-    totalParses
-    minParsesToRank
-    minParsesToRankHero
-    sampleDepth
-    minKeyLevel
-    dungeons {
-      encounterId
-      name
-    }
-    specs {
-      classSlug
-      specSlug
-      className
-      specName
-      role
-      metric
-      parses
-      median
-      p95
-      max
-      medianKey
-      maxKey
-      maxReportUrl
-      dungeons {
-        encounterId
-        parses
-        median
-        p95
-        max
-        medianKey
-        maxKey
-        maxReportUrl
-      }
-      heroTalents {
-        name
-        parses
-        median
-        p95
-        max
-        medianKey
-        maxKey
-        maxReportUrl
-        dungeons {
-          encounterId
-          parses
-          median
-          p95
-          max
-          medianKey
-          maxKey
-          maxReportUrl
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<MythicPlusSpecStatsQuery, MythicPlusSpecStatsQueryVariables>;
 export const CreateRosterDocument = new TypedDocumentString(`
     mutation CreateRoster($region: String!, $characters: [RosterCharacterInput!]!) {
   createRoster(region: $region, characters: $characters) {

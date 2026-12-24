@@ -1,4 +1,4 @@
-.rankings {
+.navButton {
   height: 36px;
   padding: 0 13px;
   font-weight: 500;
@@ -7,20 +7,20 @@
   border: 1px solid rgba(61, 79, 110, 0.6);
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.rankings,
-.rankings:hover {
+.navButton,
+.navButton:hover {
   text-decoration: none;
 }
-.rankings:hover {
+.navButton:hover {
   background: rgba(37, 51, 84, 0.95);
   border-color: rgba(139, 127, 212, 0.55);
   color: #e6ebf5;
 }
-.rankings[data-active] {
+.navButton[data-active] {
   background: rgba(139, 127, 212, 0.16);
   border-color: rgba(139, 127, 212, 0.6);
   color: #e6ebf5;
 }
-.rankings[data-active]:hover {
+.navButton[data-active]:hover {
   background: rgba(139, 127, 212, 0.24);
 }

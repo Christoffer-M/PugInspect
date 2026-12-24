@@ -8,24 +8,11 @@ import { getCachedWclProfile, persistWclProfile, type CharacterKey, type WclQuer
 import type {
   CharacterProfileQuery,
   CharacterProfileQueryVariables,
-  MythicPlusZoneQuery,
-  MythicPlusZoneQueryVariables,
-  WclRateLimitQuery,
   ZonePartitionsQuery,
   ZonePartitionsQueryVariables,
 } from "./generated/index.js";
 import { CHARACTER_PROFILE } from "./queries/characterProfile.js";
 import { ZONE_PARTITIONS } from "./queries/zone.js";
-import {
-  ENCOUNTER_RANKINGS_BOTH,
-  ENCOUNTER_RANKINGS_DPS,
-  MYTHIC_PLUS_ZONE,
-  RATE_LIMIT,
-} from "./queries/encounterRankings.js";
-import type {
-  CharacterRankingsPage,
-  MythicPlusZone,
-} from "./model/CharacterRankings.js";
 import { GraphQLError } from "graphql";
 import { QueryCharacterArgs } from "@repo/graphql-types";
 import { mapDifficulty, buildProfileParams } from "./warcraftlogs.helpers.js";
@@ -68,50 +55,6 @@ export class WarcraftLogsService {
   /** Whether the rate-limit circuit breaker is open (bulk callers skip WCL entirely). */
   static isCircuitOpen(): boolean {
     return this.client.isCircuitOpen();
-  }
-
-  /** Remaining rate-limit budget, so a crawl can yield to live lookups. */
-  static async getRateLimit(): Promise<NonNullable<WclRateLimitQuery["rateLimitData"]> | null> {
-    try {
-      const { data } = await this.client.query<WclRateLimitQuery>(RATE_LIMIT, {});
-      return data?.rateLimitData ?? null;
-    } catch (error) {
-      logger.warn("Failed to read WarcraftLogs rate limit", { error: String(error) });
-      return null;
-    }
-  }
-
-  /** Dungeon list and keystone bracket range for a Mythic+ season zone. */
-  static async getMythicPlusZone(zoneId: number): Promise<MythicPlusZone | undefined> {
-    const { data } = await this.client.query<MythicPlusZoneQuery>(
-      MYTHIC_PLUS_ZONE,
-      { zoneID: zoneId } satisfies MythicPlusZoneQueryVariables
-    );
-    return data?.worldData?.zone ?? undefined;
-  }
-
-  /**
-   * One page of one spec's dungeon rankings — dps for damage specs and tanks,
-   * both metrics for healers.
-   */
-  static async getEncounterRankings(
-    encounterId: number,
-    page: number,
-    className: string,
-    specName: string,
-    metric: "dps" | "both"
-  ): Promise<{ dps?: CharacterRankingsPage; hps?: CharacterRankingsPage }> {
-    // characterRankings is an untyped JSON scalar, so the generated query
-    // types say `any` — CharacterRankingsPage is the verified shape.
-    const { data } = await this.client.query<{
-      worldData?: { encounter?: { dps?: CharacterRankingsPage; hps?: CharacterRankingsPage } };
-    }>(metric === "both" ? ENCOUNTER_RANKINGS_BOTH : ENCOUNTER_RANKINGS_DPS, {
-      encounterID: encounterId,
-      page,
-      className,
-      specName,
-    });
-    return data?.worldData?.encounter ?? {};
   }
 
   /** Never throws: an empty list just hides the partition picker. */

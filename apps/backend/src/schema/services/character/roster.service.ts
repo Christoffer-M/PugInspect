@@ -2,7 +2,7 @@ import { GraphQLError } from "graphql";
 import type { Difficulty, RosterCharacterInput, SpecRole } from "@repo/graphql-types";
 import { getCharacterProfiles } from "./characterProfile.service.js";
 import { WarcraftLogsService } from "../warcraftLogs/warcraftlogs.services.js";
-import { SPECS } from "../mythicPlusStats/specs.js";
+import { SPECS } from "./specs.js";
 import type { BlizzardCharacterProfile } from "../blizzard/model/CharacterProfile.js";
 import { trace } from "@opentelemetry/api";
 import { normalizeName, normalizeRealm } from "../../utils/helpers.js";

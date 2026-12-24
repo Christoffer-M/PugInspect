@@ -46,8 +46,7 @@ export class WclGraphQLClient {
     const body = JSON.stringify({ query: print(document), variables });
 
     // A hung fetch would hang every caller joined on the in-flight dedup map
-    // and pin its entry until restart. 15s (not the 10s used for Blizzard/RIO)
-    // because this client also serves the spec-meta crawl's heavier rankings queries.
+    // and pin its entry until restart.
     const res = await fetch(WCL_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -70,7 +69,7 @@ export class WclGraphQLClient {
       // GraphQL permits errors alongside usable partial data (e.g. one
       // restricted sub-field on an otherwise-valid character profile) — only a
       // data-less error response is fatal. Left unchecked those surfaced as
-      // `data: undefined`, which a long crawl read as "no more rows".
+      // `data: undefined`, which reads as "no parses".
       if (json.data == null) {
         throw new Error(`WCL GraphQL error: ${messages}`);
       }
