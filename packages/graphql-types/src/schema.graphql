@@ -203,7 +203,6 @@ type ForeverBuild {
   The talent tree with the most points in the active group; null with no points spent.
   """
   spec: String
-  totalPoints: Int!
   trees: [ForeverTalentTree!]!
 }
 
@@ -220,7 +219,6 @@ type ForeverCharacter {
   """Null when the endpoint failed and nothing was cached."""
   build: ForeverBuild
   class: String
-  faction: String
   """Unix seconds of the profile snapshot."""
   fetchedAt: Int!
   gear: ForeverGear
@@ -232,6 +230,11 @@ type ForeverCharacter {
   raids: [ForeverRaid!]
   readiness: ForeverReadiness!
   region: String!
+  """
+  The character in their current gear, full body on a transparent 1600x1200
+  canvas. Null under the same conditions as avatarUrl.
+  """
+  renderUrl: String
   """
   PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region.
   """
@@ -263,6 +266,10 @@ enum ForeverCheckKind {
 }
 
 type ForeverGear {
+  """
+  Shirt and tabard. Kept out of items: no count, average or check includes them.
+  """
+  cosmetics: [ForeverGearItem!]!
   """Equipped items the enchant check expects an enchant on."""
   enchantableSlots: Int!
   enchantedSlots: Int!
@@ -282,21 +289,21 @@ type ForeverGear {
   """How many of the filled slots have a known item level."""
   itemLevelCount: Int!
   items: [ForeverGearItem!]!
-  tierSets: [ForeverTierSet!]!
-  """
-  Slots that can hold an item: one fewer with a two-hander in the main hand.
-  """
-  totalSlots: Int!
+  """A two-hander in the main hand: an empty off hand is by design."""
+  twoHanded: Boolean!
 }
 
 type ForeverGearItem {
   """The enchant as Blizzard words it, without the "Enchanted: " prefix."""
   enchant: String
-  enchantId: Int
   """Whether the enchant check expects an enchant in this slot."""
   enchantable: Boolean!
+  """
+  The item's own GearScore, before the hunter and two-hander weighting the
+  character's total applies. Null when the item level is unknown.
+  """
+  gearScore: Int
   iconUrl: String
-  itemId: Int!
   """Null for an item too new to be in our copy of the game's item table."""
   itemLevel: Int
   name: String!
@@ -304,6 +311,34 @@ type ForeverGearItem {
   quality: String!
   """Blizzard slot token: HEAD, BACK, MAIN_HAND, …"""
   slot: String!
+  tooltip: ForeverItemTooltip!
+}
+
+"""The in-game tooltip's lines, as Blizzard words them."""
+type ForeverItemTooltip {
+  armor: String
+  binding: String
+  durability: String
+  """
+  The green lines: equip bonuses, then Equip / Use / Chance on hit effects.
+  """
+  effects: [String!]!
+  """Where it goes, e.g. "Legs" or "One-Hand"."""
+  inventoryType: String
+  requiredLevel: String
+  """Set name with its count, e.g. "Battlegear of Valor (3/8)"."""
+  set: String
+  """Only the set bonuses the character has active."""
+  setBonuses: [String!]!
+  stats: [String!]!
+  """Armor or weapon type, e.g. "Plate". Null where the game hides it."""
+  subclass: String
+  """
+  Name of the item it is transmogrified to, null when it shows its own look.
+  """
+  transmog: String
+  """Damage, speed and damage per second; empty for anything but a weapon."""
+  weapon: [String!]!
 }
 
 type ForeverProfession {
@@ -353,22 +388,46 @@ type ForeverReadiness {
   targetRaid: String!
 }
 
-"""Hit and defence as Blizzard reports them, talents included."""
+"""
+Character stats as Blizzard reports them, talents and gear included. Hit,
+crit, dodge, parry and block are percentages.
+"""
 type ForeverStats {
+  agility: Int
+  arcaneResistance: Int
+  armor: Int
+  attackPower: Int
+  block: Float
   defense: Int
+  dodge: Float
+  expertise: Float
+  fireResistance: Int
+  frostResistance: Int
+  healingPower: Int
+  health: Int
+  intellect: Int
+  mainHandDps: Float
+  """Null for classes without mana."""
+  mana: Int
+  meleeCrit: Float
   meleeHit: Float
+  natureResistance: Int
+  parry: Float
+  rangedAttackPower: Int
+  rangedCrit: Float
   rangedHit: Float
+  shadowResistance: Int
+  spellCrit: Float
   spellHit: Float
+  spellPower: Int
+  spirit: Int
+  stamina: Int
+  strength: Int
 }
 
 type ForeverTalentTree {
   name: String!
   points: Int!
-}
-
-type ForeverTierSet {
-  equippedCount: Int!
-  name: String!
 }
 
 type Gear {

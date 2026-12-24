@@ -246,7 +246,6 @@ export type ForeverBuild = {
   __typename?: 'ForeverBuild';
   /** The talent tree with the most points in the active group; null with no points spent. */
   spec?: Maybe<Scalars['String']['output']>;
-  totalPoints: Scalars['Int']['output'];
   trees: Array<ForeverTalentTree>;
 };
 
@@ -262,7 +261,6 @@ export type ForeverCharacter = {
   /** Null when the endpoint failed and nothing was cached. */
   build?: Maybe<ForeverBuild>;
   class?: Maybe<Scalars['String']['output']>;
-  faction?: Maybe<Scalars['String']['output']>;
   /** Unix seconds of the profile snapshot. */
   fetchedAt: Scalars['Int']['output'];
   gear?: Maybe<ForeverGear>;
@@ -274,6 +272,11 @@ export type ForeverCharacter = {
   raids?: Maybe<Array<ForeverRaid>>;
   readiness: ForeverReadiness;
   region: Scalars['String']['output'];
+  /**
+   * The character in their current gear, full body on a transparent 1600x1200
+   * canvas. Null under the same conditions as avatarUrl.
+   */
+  renderUrl?: Maybe<Scalars['String']['output']>;
   /** PvP / Normal / Roleplay / Roleplay PvP. A label only: names are unique per region. */
   ruleset?: Maybe<Scalars['String']['output']>;
   /** Lowercase `first-surname`, the URL and API key. */
@@ -305,6 +308,8 @@ export enum ForeverCheckKind {
 
 export type ForeverGear = {
   __typename?: 'ForeverGear';
+  /** Shirt and tabard. Kept out of items: no count, average or check includes them. */
+  cosmetics: Array<ForeverGearItem>;
   /** Equipped items the enchant check expects an enchant on. */
   enchantableSlots: Scalars['Int']['output'];
   enchantedSlots: Scalars['Int']['output'];
@@ -324,20 +329,22 @@ export type ForeverGear = {
   /** How many of the filled slots have a known item level. */
   itemLevelCount: Scalars['Int']['output'];
   items: Array<ForeverGearItem>;
-  tierSets: Array<ForeverTierSet>;
-  /** Slots that can hold an item: one fewer with a two-hander in the main hand. */
-  totalSlots: Scalars['Int']['output'];
+  /** A two-hander in the main hand: an empty off hand is by design. */
+  twoHanded: Scalars['Boolean']['output'];
 };
 
 export type ForeverGearItem = {
   __typename?: 'ForeverGearItem';
   /** The enchant as Blizzard words it, without the "Enchanted: " prefix. */
   enchant?: Maybe<Scalars['String']['output']>;
-  enchantId?: Maybe<Scalars['Int']['output']>;
   /** Whether the enchant check expects an enchant in this slot. */
   enchantable: Scalars['Boolean']['output'];
+  /**
+   * The item's own GearScore, before the hunter and two-hander weighting the
+   * character's total applies. Null when the item level is unknown.
+   */
+  gearScore?: Maybe<Scalars['Int']['output']>;
   iconUrl?: Maybe<Scalars['String']['output']>;
-  itemId: Scalars['Int']['output'];
   /** Null for an item too new to be in our copy of the game's item table. */
   itemLevel?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
@@ -345,6 +352,31 @@ export type ForeverGearItem = {
   quality: Scalars['String']['output'];
   /** Blizzard slot token: HEAD, BACK, MAIN_HAND, … */
   slot: Scalars['String']['output'];
+  tooltip: ForeverItemTooltip;
+};
+
+/** The in-game tooltip's lines, as Blizzard words them. */
+export type ForeverItemTooltip = {
+  __typename?: 'ForeverItemTooltip';
+  armor?: Maybe<Scalars['String']['output']>;
+  binding?: Maybe<Scalars['String']['output']>;
+  durability?: Maybe<Scalars['String']['output']>;
+  /** The green lines: equip bonuses, then Equip / Use / Chance on hit effects. */
+  effects: Array<Scalars['String']['output']>;
+  /** Where it goes, e.g. "Legs" or "One-Hand". */
+  inventoryType?: Maybe<Scalars['String']['output']>;
+  requiredLevel?: Maybe<Scalars['String']['output']>;
+  /** Set name with its count, e.g. "Battlegear of Valor (3/8)". */
+  set?: Maybe<Scalars['String']['output']>;
+  /** Only the set bonuses the character has active. */
+  setBonuses: Array<Scalars['String']['output']>;
+  stats: Array<Scalars['String']['output']>;
+  /** Armor or weapon type, e.g. "Plate". Null where the game hides it. */
+  subclass?: Maybe<Scalars['String']['output']>;
+  /** Name of the item it is transmogrified to, null when it shows its own look. */
+  transmog?: Maybe<Scalars['String']['output']>;
+  /** Damage, speed and damage per second; empty for anything but a weapon. */
+  weapon: Array<Scalars['String']['output']>;
 };
 
 export type ForeverProfession = {
@@ -394,25 +426,48 @@ export type ForeverReadiness = {
   targetRaid: Scalars['String']['output'];
 };
 
-/** Hit and defence as Blizzard reports them, talents included. */
+/**
+ * Character stats as Blizzard reports them, talents and gear included. Hit,
+ * crit, dodge, parry and block are percentages.
+ */
 export type ForeverStats = {
   __typename?: 'ForeverStats';
+  agility?: Maybe<Scalars['Int']['output']>;
+  arcaneResistance?: Maybe<Scalars['Int']['output']>;
+  armor?: Maybe<Scalars['Int']['output']>;
+  attackPower?: Maybe<Scalars['Int']['output']>;
+  block?: Maybe<Scalars['Float']['output']>;
   defense?: Maybe<Scalars['Int']['output']>;
+  dodge?: Maybe<Scalars['Float']['output']>;
+  expertise?: Maybe<Scalars['Float']['output']>;
+  fireResistance?: Maybe<Scalars['Int']['output']>;
+  frostResistance?: Maybe<Scalars['Int']['output']>;
+  healingPower?: Maybe<Scalars['Int']['output']>;
+  health?: Maybe<Scalars['Int']['output']>;
+  intellect?: Maybe<Scalars['Int']['output']>;
+  mainHandDps?: Maybe<Scalars['Float']['output']>;
+  /** Null for classes without mana. */
+  mana?: Maybe<Scalars['Int']['output']>;
+  meleeCrit?: Maybe<Scalars['Float']['output']>;
   meleeHit?: Maybe<Scalars['Float']['output']>;
+  natureResistance?: Maybe<Scalars['Int']['output']>;
+  parry?: Maybe<Scalars['Float']['output']>;
+  rangedAttackPower?: Maybe<Scalars['Int']['output']>;
+  rangedCrit?: Maybe<Scalars['Float']['output']>;
   rangedHit?: Maybe<Scalars['Float']['output']>;
+  shadowResistance?: Maybe<Scalars['Int']['output']>;
+  spellCrit?: Maybe<Scalars['Float']['output']>;
   spellHit?: Maybe<Scalars['Float']['output']>;
+  spellPower?: Maybe<Scalars['Int']['output']>;
+  spirit?: Maybe<Scalars['Int']['output']>;
+  stamina?: Maybe<Scalars['Int']['output']>;
+  strength?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ForeverTalentTree = {
   __typename?: 'ForeverTalentTree';
   name: Scalars['String']['output'];
   points: Scalars['Int']['output'];
-};
-
-export type ForeverTierSet = {
-  __typename?: 'ForeverTierSet';
-  equippedCount: Scalars['Int']['output'];
-  name: Scalars['String']['output'];
 };
 
 export type Gear = {
@@ -985,7 +1040,7 @@ export type ForeverCharacterQueryVariables = Exact<{
 }>;
 
 
-export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, totalPoints: number, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', itemLevel?: number | null, gearScore?: number | null, itemLevelCount: number, filledSlots: number, totalSlots: number, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, itemId: number, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null }>, tierSets: Array<{ __typename?: 'ForeverTierSet', name: string, equippedCount: number }> } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, gaps: number, missing: Array<string> }> } } | null };
+export type ForeverCharacterQuery = { __typename?: 'Query', foreverCharacter?: { __typename?: 'ForeverCharacter', slug: string, name: string, surname: string, region: string, level: number, class?: string | null, race?: string | null, guild?: string | null, ruleset?: string | null, avatarUrl?: string | null, renderUrl?: string | null, armoryUrl: string, fetchedAt: number, build?: { __typename?: 'ForeverBuild', spec?: string | null, trees: Array<{ __typename?: 'ForeverTalentTree', name: string, points: number }> } | null, gear?: { __typename?: 'ForeverGear', itemLevel?: number | null, gearScore?: number | null, itemLevelCount: number, filledSlots: number, twoHanded: boolean, enchantableSlots: number, enchantedSlots: number, items: Array<{ __typename?: 'ForeverGearItem', slot: string, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null, gearScore?: number | null, tooltip: { __typename?: 'ForeverItemTooltip', binding?: string | null, inventoryType?: string | null, subclass?: string | null, weapon: Array<string>, armor?: string | null, stats: Array<string>, effects: Array<string>, durability?: string | null, requiredLevel?: string | null, transmog?: string | null, set?: string | null, setBonuses: Array<string> } }>, cosmetics: Array<{ __typename?: 'ForeverGearItem', slot: string, name: string, quality: string, iconUrl?: string | null, itemLevel?: number | null, enchantable: boolean, enchant?: string | null, gearScore?: number | null, tooltip: { __typename?: 'ForeverItemTooltip', binding?: string | null, inventoryType?: string | null, subclass?: string | null, weapon: Array<string>, armor?: string | null, stats: Array<string>, effects: Array<string>, durability?: string | null, requiredLevel?: string | null, transmog?: string | null, set?: string | null, setBonuses: Array<string> } }> } | null, stats?: { __typename?: 'ForeverStats', meleeHit?: number | null, rangedHit?: number | null, spellHit?: number | null, defense?: number | null, health?: number | null, mana?: number | null, armor?: number | null, dodge?: number | null, parry?: number | null, block?: number | null, meleeCrit?: number | null, rangedCrit?: number | null, spellCrit?: number | null, expertise?: number | null, attackPower?: number | null, rangedAttackPower?: number | null, mainHandDps?: number | null, spellPower?: number | null, healingPower?: number | null, strength?: number | null, agility?: number | null, stamina?: number | null, intellect?: number | null, spirit?: number | null, fireResistance?: number | null, natureResistance?: number | null, frostResistance?: number | null, shadowResistance?: number | null, arcaneResistance?: number | null } | null, professions?: Array<{ __typename?: 'ForeverProfession', name: string, skill: number, rankCap: number, capped: boolean, secondary: boolean }> | null, raids?: Array<{ __typename?: 'ForeverRaid', slug: string, name: string, killedBosses: number, accountWide: boolean, bosses: Array<{ __typename?: 'ForeverRaidBoss', name: string, kills: number }> }> | null, readiness: { __typename?: 'ForeverReadiness', levelCap: number, gaps: number, checks: Array<{ __typename?: 'ForeverCheck', kind: ForeverCheckKind, label: string, passed: boolean, value: string, target: string, missing: Array<string> }> } } | null };
 
 export type MythicPlusSpecStatsQueryVariables = Exact<{
   zoneId?: InputMaybe<Scalars['Int']['input']>;
@@ -1411,11 +1466,11 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
     guild
     ruleset
     avatarUrl
+    renderUrl
     armoryUrl
     fetchedAt
     build {
       spec
-      totalPoints
       trees {
         name
         points
@@ -1426,23 +1481,88 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
       gearScore
       itemLevelCount
       filledSlots
-      totalSlots
+      twoHanded
       enchantableSlots
       enchantedSlots
       items {
         slot
-        itemId
         name
         quality
         iconUrl
         itemLevel
         enchantable
         enchant
+        gearScore
+        tooltip {
+          binding
+          inventoryType
+          subclass
+          weapon
+          armor
+          stats
+          effects
+          durability
+          requiredLevel
+          transmog
+          set
+          setBonuses
+        }
       }
-      tierSets {
+      cosmetics {
+        slot
         name
-        equippedCount
+        quality
+        iconUrl
+        itemLevel
+        enchantable
+        enchant
+        gearScore
+        tooltip {
+          binding
+          inventoryType
+          subclass
+          weapon
+          armor
+          stats
+          effects
+          durability
+          requiredLevel
+          transmog
+          set
+          setBonuses
+        }
       }
+    }
+    stats {
+      meleeHit
+      rangedHit
+      spellHit
+      defense
+      health
+      mana
+      armor
+      dodge
+      parry
+      block
+      meleeCrit
+      rangedCrit
+      spellCrit
+      expertise
+      attackPower
+      rangedAttackPower
+      mainHandDps
+      spellPower
+      healingPower
+      strength
+      agility
+      stamina
+      intellect
+      spirit
+      fireResistance
+      natureResistance
+      frostResistance
+      shadowResistance
+      arcaneResistance
     }
     professions {
       name
@@ -1470,7 +1590,6 @@ export const ForeverCharacterDocument = new TypedDocumentString(`
         passed
         value
         target
-        gaps
         missing
       }
     }

@@ -24,74 +24,11 @@ import { renderCharacterCard } from "./seo/characterCard.js";
 import { renderSitemapXml } from "./seo/sitemap.js";
 import { renderLlmsTxt } from "./seo/llmsTxt.js";
 import { expressMiddleware } from "@as-integrations/express5";
-import { GraphQLError } from "graphql";
-import type { SelectionSetNode, ValidationRule } from "graphql";
 import { trace } from "@opentelemetry/api";
+import { queryLimits } from "./queryLimits.js";
 import { createLogger } from "./schema/utils/logger.js";
 
 const logger = createLogger({ service: "Server" });
-
-// Simple query depth limit — no extra dependency needed
-function maxQueryDepth(maxDepth: number): ValidationRule {
-  function measureDepth(selectionSet: SelectionSetNode | undefined, current = 0): number {
-    if (!selectionSet?.selections.length) return current;
-    return Math.max(
-      ...selectionSet.selections.map((s) => {
-        if (s.kind === "Field") return measureDepth(s.selectionSet, current + 1);
-        if (s.kind === "InlineFragment") return measureDepth(s.selectionSet, current);
-        return current;
-      })
-    );
-  }
-
-  return (validationContext) => ({
-    Document: {
-      enter(node) {
-        for (const definition of node.definitions) {
-          if (definition.kind !== "OperationDefinition") continue;
-          const depth = measureDepth(definition.selectionSet);
-          if (depth > maxDepth) {
-            validationContext.reportError(
-              new GraphQLError(`Query exceeds maximum depth of ${maxDepth}`, {
-                nodes: definition,
-              })
-            );
-          }
-        }
-      },
-    },
-  });
-}
-
-// Simple field count limit — prevents wide queries that fan out to multiple upstream APIs
-function maxFieldCount(maxFields: number): ValidationRule {
-  function countFields(selectionSet: SelectionSetNode | undefined): number {
-    if (!selectionSet?.selections.length) return 0;
-    return selectionSet.selections.reduce((sum, s) => {
-      if (s.kind === "Field") return sum + 1 + countFields(s.selectionSet);
-      if (s.kind === "InlineFragment") return sum + countFields(s.selectionSet);
-      return sum;
-    }, 0);
-  }
-
-  return (validationContext) => ({
-    Document: {
-      enter(node) {
-        for (const definition of node.definitions) {
-          if (definition.kind !== "OperationDefinition") continue;
-          const count = countFields(definition.selectionSet);
-          if (count > maxFields) {
-            validationContext.reportError(
-              new GraphQLError(`Query exceeds maximum field count of ${maxFields}`, {
-                nodes: definition,
-              })
-            );
-          }
-        }
-      },
-    },
-  });
-}
 
 // Simple per-IP rate limiter: max requests per sliding window
 function createRateLimiter(maxRequests: number, windowMs: number) {
@@ -164,7 +101,7 @@ const server = new ApolloServer<GraphQLContext>({
   // Forever is its own module; keep this list in step with APP_SCHEMA in codegen.ts.
   typeDefs: [characterTypedefs, foreverTypedefs],
   resolvers: [characterResolvers, foreverResolvers],
-  validationRules: [maxQueryDepth(8), maxFieldCount(120)],
+  validationRules: [queryLimits({ lookups: 2, fields: 150, depth: 8 })],
   introspection: process.env.NODE_ENV !== "production",
   plugins: [
     {
@@ -188,8 +125,8 @@ const corsOptions: cors.CorsOptions = {
 // chunk as three documents (identity / progression / parses) so each upstream
 // lands independently. A 30-man roster load is therefore ~10 requests rather
 // than ~4; 200 keeps the same practical headroom the 100 was sized for at one
-// request per chunk. Expensive queries are held back by the depth and
-// field-count rules above - this counter is the flood guard.
+// request per chunk. Expensive queries are held back by
+// queryLimits - this counter is the flood guard.
 const graphqlRateLimiter = createRateLimiter(200, 60_000);
 
 /** True when semver-ish `a` is older than `b`; malformed parts count as 0. */

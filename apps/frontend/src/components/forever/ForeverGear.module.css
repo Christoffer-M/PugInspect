@@ -1,0 +1,507 @@
+/* The gear section: character panel, list and item tooltip. */
+
+.gear {
+  margin-top: 20px;
+  border: 1px solid rgba(61, 79, 110, 0.5);
+  border-radius: 10px;
+  background: #0b1322;
+  /* Not hidden: that would make it a scroll container. */
+  overflow: clip;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9d1e0;
+}
+
+.good {
+  color: #4ade80;
+}
+
+.warn {
+  color: #f4a50e;
+}
+
+.quiet {
+  color: #a9b4c8;
+}
+
+/* ---- top bar ---------------------------------------------------------- */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #26324c;
+}
+
+.title {
+  margin: 0 6px 0 0;
+  font-family: Marcellus, Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+  color: #e6ebf5;
+}
+
+.tag {
+  padding: 4px 10px;
+  border: 1px solid #2b3a57;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.tagWarn {
+  border-color: #7a5410;
+  background: #2a1f0a;
+  color: #ffbe45;
+}
+
+.build {
+  padding: 4px;
+  font-size: 13px;
+}
+
+.build b {
+  font-weight: 600;
+  color: #e6ebf5;
+}
+
+.views {
+  margin-left: auto;
+}
+
+.views .view {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 13px;
+}
+
+/* The group clips an outer ring. */
+.views .view:focus-visible {
+  outline-offset: -3px;
+}
+
+.views .view[aria-pressed="true"]:focus-visible {
+  outline-color: #1a1205;
+}
+
+.unavailable {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+/* ---- gear and stats ---------------------------------------------------- */
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-content: start;
+  gap: 14px 24px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid #26324c;
+}
+
+/* Below this the item names and the stats don't both fit beside the character. */
+@media (min-width: 1100px) {
+  .body:has(.stats) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 0;
+    border-left: 1px solid #26324c;
+  }
+}
+
+.statsTitle {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #d9ab52;
+}
+
+.statRows,
+.resists {
+  margin: 0;
+  font-size: 13px;
+}
+
+.statRows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid #1b2740;
+}
+
+.statRows dd,
+.resists dd {
+  margin: 0;
+  font-weight: 600;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.resists {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.resists dt {
+  font-size: 12px;
+  color: #a9b4c8;
+}
+
+/* ---- character view --------------------------------------------------- */
+
+.stage {
+  padding: 18px 16px 16px;
+  background: #0a1120;
+  overflow: clip;
+}
+
+.doll {
+  display: grid;
+  grid-template-columns: minmax(0, 262px) minmax(0, 1fr) minmax(0, 262px);
+  gap: 8px;
+}
+
+.column {
+  /* Above the render, whose weapons can reach under the columns. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.slotRight {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+button.slot,
+button.listRow {
+  cursor: pointer;
+}
+
+.slot:focus-visible,
+.listRow:focus-visible {
+  outline: 2px solid #f0c979;
+  outline-offset: 2px;
+}
+
+.iconBox {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.icon {
+  display: block;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 2px solid;
+  border-radius: 6px;
+  background: #141f35;
+}
+
+.iconEmpty {
+  border: 2px dashed #3d4f6e;
+}
+
+.iconMissing {
+  border-color: #b87a12;
+}
+
+.badge {
+  display: none;
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #050a14;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge:not(.warn) {
+  color: #ffffff;
+}
+
+.slotRight .badge {
+  right: auto;
+  left: -4px;
+}
+
+.slotText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name,
+.emptyName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emptyName {
+  color: #a9b4c8;
+}
+
+.slotMeta {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Level on the outside, next to the icon, on both sides. */
+.slotRight .slotMeta {
+  flex-direction: row-reverse;
+}
+
+.enchant {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Blizzard's render is a 1600x1200 transparent canvas with the character in the
+ * middle: feet near y 980, a tall helm up to y 300 (nine renders measured). Scale the whole canvas
+ * and hang it so the feet land just above the bottom; .stage clips the rest.
+ */
+.model {
+  --canvas: 900px;
+  position: relative;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 9% at 50% 93%, #1c2b4a 0%, rgba(10, 17, 32, 0) 100%);
+}
+
+.modelImage {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--canvas) * -0.1833 + 22px);
+  height: var(--canvas);
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.noModel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.noModel p {
+  margin: 0;
+  max-width: 300px;
+}
+
+.weapons {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 28px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #1b2740;
+}
+
+@media (max-width: 760px) {
+  .doll {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+  }
+
+  .column {
+    gap: 8px;
+  }
+
+  /* Out of sight, but still read out: an empty slot has no other name. */
+  .wideOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .badge {
+    display: block;
+  }
+
+  .model {
+    --canvas: 744px;
+  }
+
+  .noModel {
+    font-size: 13px;
+  }
+}
+
+/* ---- list view -------------------------------------------------------- */
+
+.list {
+  margin: 0;
+  padding: 6px 16px;
+  list-style: none;
+  background: #0a1120;
+}
+
+.list li:not(:last-child) {
+  border-bottom: 1px solid #1b2740;
+}
+
+.listRow {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.listRow .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+}
+
+.listText {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.listSlot {
+  font-size: 12px;
+  color: #8a96aa;
+}
+
+.listRow .enchant {
+  max-width: 40%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.listLevel {
+  width: 26px;
+  text-align: right;
+  font-weight: 600;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- lowest item levels ------------------------------------------------ */
+
+.upgrades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 11px 16px;
+  border-top: 1px solid #26324c;
+  font-size: 13px;
+}
+
+.upgrades b {
+  color: #ffffff;
+}
+
+/* ---- item tooltip ------------------------------------------------------ */
+
+.tip {
+  padding: 12px 14px;
+  border: 1px solid #5b6a8a;
+  border-radius: 6px;
+  background: #070c18;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Not pinned: never between the mouse and the next item. A pinned one takes
+   its own taps, so they can't open an item hidden beneath it. */
+.tipPassing {
+  pointer-events: none;
+}
+
+.tipName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tipYellow {
+  color: #ffd100;
+}
+
+.tipTransmog {
+  color: #ff9ae6;
+}
+
+.tipSplit {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tipSet {
+  margin-top: 8px;
+  color: #ffd100;
+}
+
+.tipScore {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #26324c;
+  display: flex;
+  justify-content: space-between;
+  color: #a9b4c8;
+}
+
+.tipScore b {
+  font-weight: 600;
+  color: #ffffff;
+}

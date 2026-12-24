@@ -4,6 +4,7 @@ import type {
   ForeverCheck,
   ForeverGear,
   ForeverGearItem,
+  ForeverItemTooltip,
   ForeverProfession,
   ForeverRaid,
   ForeverReadiness,
@@ -34,7 +35,7 @@ import type {
   ForeverStatisticCategory,
   ForeverStatistics,
 } from "./model.js";
-import { gearScore, isTwoHander } from "./gearScore.js";
+import { gearScore, isTwoHander, itemGearScore } from "./gearScore.js";
 
 /** The hand-maintained rules, injectable so tests can exercise checks the
  *  shipped config leaves off (caps, attunement). */
@@ -62,6 +63,9 @@ export const GEAR_SLOTS = [
   "FINGER_1", "FINGER_2", "TRINKET_1", "TRINKET_2", "MAIN_HAND", "OFF_HAND", "RANGED",
 ];
 
+/** Shown with the gear, never judged or counted. */
+const COSMETIC_SLOTS = ["SHIRT", "TABARD"];
+
 // Classic item class / subclass ids, stable since 2004.
 const ITEM_CLASS_WEAPON = 2;
 const ITEM_CLASS_ARMOR = 4;
@@ -78,6 +82,10 @@ export function foreverArmoryUrl(region: string, slug: string): string {
 
 export function mapAvatarUrl(media: ForeverMedia | undefined): string | null {
   return media?.assets?.find((a) => a.key === "avatar")?.value ?? null;
+}
+
+export function mapRenderUrl(media: ForeverMedia | undefined): string | null {
+  return media?.assets?.find((a) => a.key === "main-raw")?.value ?? null;
 }
 
 /** The active group's trees, and the spec as the tree with the most points —
@@ -98,7 +106,6 @@ export function mapForeverBuild(specs: ForeverSpecializations): ForeverBuild | n
   return {
     spec: top?.name ?? null,
     trees,
-    totalPoints: trees.reduce((sum, t) => sum + t.points, 0),
   };
 }
 
@@ -149,6 +156,33 @@ export function averageItemLevel(
   return known > 0 ? total / slots : null;
 }
 
+const present = (lines: (string | null | undefined)[]): string[] => lines.filter((l): l is string => !!l);
+
+function mapItemTooltip(it: ForeverEquippedItem): ForeverItemTooltip {
+  const statLines = (equipBonus: boolean) =>
+    present((it.stats ?? []).filter((s) => !!s.is_equip_bonus === equipBonus).map((s) => s.display?.display_string));
+  const transmog = it.transmog?.item?.name;
+  return {
+    binding: it.binding?.name ?? null,
+    inventoryType: it.inventory_type?.name ?? null,
+    subclass: it.is_subclass_hidden ? null : (it.item_subclass?.name ?? null),
+    weapon: present([
+      it.weapon?.damage?.display_string,
+      it.weapon?.attack_speed?.display_string,
+      it.weapon?.dps?.display_string,
+    ]),
+    armor: it.armor?.display?.display_string ?? null,
+    stats: statLines(false),
+    effects: [...statLines(true), ...present((it.spells ?? []).map((s) => s.description))],
+    durability: it.durability?.display_string ?? null,
+    requiredLevel: it.requirements?.level?.display_string ?? null,
+    // Blizzard also sends one for an item showing its own look.
+    transmog: transmog && transmog !== it.name ? transmog : null,
+    set: it.set ? (it.set.display_string ?? it.set.item_set.name) : null,
+    setBonuses: present((it.set?.effects ?? []).filter((e) => e.is_active).map((e) => e.display_string)),
+  };
+}
+
 export function mapForeverGear(
   equipment: ForeverEquipment,
   enchantableSlots: string[],
@@ -157,47 +191,38 @@ export function mapForeverGear(
 ): ForeverGear {
   const bySlot = new Map(equipment.equipped_items.map((it) => [it.slot.type, it]));
 
-  const items: ForeverGearItem[] = GEAR_SLOTS.flatMap((slot) => {
+  const mapSlot = (slot: string): ForeverGearItem[] => {
     const it = bySlot.get(slot);
     if (!it) return [];
     const enchant = permanentEnchant(it);
+    const level = itemLevels.get(it.item.id);
     return [
       {
         slot,
-        itemId: it.item.id,
         name: it.name,
         quality: it.quality.type,
         iconUrl: it.iconUrl ?? null,
-        itemLevel: itemLevels.get(it.item.id) ?? null,
+        itemLevel: level ?? null,
         enchantable: isEnchantable(it, enchantableSlots),
         enchant: enchant ? enchant.display_string.replace(/^Enchanted:\s*/i, "") : null,
-        enchantId: enchant?.enchantment_id ?? null,
+        gearScore: level === undefined ? null : itemGearScore(it, level),
+        tooltip: mapItemTooltip(it),
       },
     ];
-  });
-
-  // A two-hander leaves the off hand empty by design, not by neglect.
-  const twoHanded = isTwoHander(bySlot.get("MAIN_HAND"));
-  const setCounts = new Map<number, number>();
-  for (const it of equipment.equipped_items) {
-    const id = it.set?.item_set.id;
-    if (id !== undefined) setCounts.set(id, (setCounts.get(id) ?? 0) + 1);
-  }
+  };
+  const items = GEAR_SLOTS.flatMap(mapSlot);
 
   const enchantable = items.filter((i) => i.enchantable);
   return {
     items,
+    cosmetics: COSMETIC_SLOTS.flatMap(mapSlot),
     itemLevel: averageItemLevel(bySlot, itemLevels),
     gearScore: gearScore(equipment.equipped_items, itemLevels, className),
     itemLevelCount: items.filter((i) => i.itemLevel !== null).length,
     filledSlots: items.length,
-    totalSlots: GEAR_SLOTS.length - (twoHanded ? 1 : 0),
+    twoHanded: isTwoHander(bySlot.get("MAIN_HAND")),
     enchantableSlots: enchantable.length,
     enchantedSlots: enchantable.filter((i) => i.enchant).length,
-    tierSets: (equipment.equipped_item_sets ?? []).map((s) => ({
-      name: s.item_set.name,
-      equippedCount: setCounts.get(s.item_set.id) ?? 0,
-    })),
   };
 }
 
@@ -282,14 +307,46 @@ export function mapForeverRaids(
   return out.length > 0 ? out : null;
 }
 
+// Classic power type id for mana.
+const POWER_MANA = 0;
+
 export function mapForeverStats(statistics: ForeverStatistics): ForeverStats {
+  // Int in the schema. GraphQL fails the whole page on a fraction or on a number
+  // past 32 bits, which is what Blizzard's underflows (4294967182) are.
+  const whole = (n: number | null | undefined) =>
+    n == null || !Number.isFinite(n) || Math.abs(n) > 0x7fffffff ? null : Math.round(n);
   return {
     meleeHit: statistics.melee_hit?.value ?? null,
     rangedHit: statistics.ranged_hit?.value ?? null,
     spellHit: statistics.spell_hit?.value ?? null,
     // armor.base underflows to 4294967182 on some characters; defense uses
     // the same {base, effective} shape, so read effective throughout.
-    defense: statistics.defense?.effective ?? null,
+    defense: whole(statistics.defense?.effective),
+    health: whole(statistics.health),
+    mana: statistics.power_type?.id === POWER_MANA ? whole(statistics.power) : null,
+    armor: whole(statistics.armor?.effective),
+    dodge: statistics.dodge?.value ?? null,
+    parry: statistics.parry?.value ?? null,
+    block: statistics.block?.value ?? null,
+    meleeCrit: statistics.melee_crit?.value ?? null,
+    rangedCrit: statistics.ranged_crit?.value ?? null,
+    spellCrit: statistics.spell_crit?.value ?? null,
+    expertise: statistics.expertise ?? null,
+    attackPower: whole(statistics.attack_power),
+    rangedAttackPower: whole(statistics.ranged_attack_power),
+    mainHandDps: statistics.main_hand_dps ?? null,
+    spellPower: whole(statistics.spell_power),
+    healingPower: whole(statistics.spell_healing),
+    strength: whole(statistics.strength?.effective),
+    agility: whole(statistics.agility?.effective),
+    stamina: whole(statistics.stamina?.effective),
+    intellect: whole(statistics.intellect?.effective),
+    spirit: whole(statistics.spirit?.effective),
+    fireResistance: whole(statistics.fire_resistance?.effective),
+    natureResistance: whole(statistics.nature_resistance?.effective),
+    frostResistance: whole(statistics.frost_resistance?.effective),
+    shadowResistance: whole(statistics.shadow_resistance?.effective),
+    arcaneResistance: whole(statistics.arcane_resistance?.effective),
   };
 }
 
@@ -406,10 +463,10 @@ export function mapForeverCharacter(
     level: profile.level,
     class: className,
     race: profile.race?.name ?? null,
-    faction: profile.faction?.name ?? null,
     guild: profile.guild?.name ?? null,
     ruleset: profile.ruleset?.name ?? null,
     avatarUrl: mapAvatarUrl(bundle.media),
+    renderUrl: mapRenderUrl(bundle.media),
     armoryUrl: foreverArmoryUrl(key.region, key.slug),
     fetchedAt: bundle.fetchedAt,
     build,
